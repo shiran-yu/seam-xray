@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "seam-xray"
+version = "0.1.0"
+description = "Whole-stack, multi-repository boundary auditor powered by one SubQ Savant request, with mechanical citation verification and a live pytest reproduction harness."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Shiran Yu" }]
+keywords = [
+    "savant",
+    "long-context",
+    "multi-repository",
+    "static-analysis",
+    "pytest",
+    "code-audit",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Quality Assurance",
+    "Topic :: Software Development :: Testing",
+]
+dependencies = [
+    "tiktoken>=0.7",
+    "openai>=1.40",
+    "rich>=13.7",
+    "pytest>=8.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+seam-xray = "seam_xray.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/shiran-yu/seam-xray"
+Repository = "https://github.com/shiran-yu/seam-xray"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+seam_xray = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

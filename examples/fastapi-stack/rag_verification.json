@@ -1,0 +1,822 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "category": "cross_layer_asymmetry",
+      "category_valid": true,
+      "severity": "high",
+      "severity_valid": true,
+      "severity_original": "high",
+      "title": "uuid_schema accepts UUID versions its UuidSchema contract forbids",
+      "repos_involved": [
+        "pydantic"
+      ],
+      "explanation": "The public UuidSchema TypedDict declares version as Literal[1, 3, 4, 5, 7], but uuid_schema's signature accepts 6 and 8 and stores them verbatim, so a value produced by the builder violates the schema type consumed by validators and downstream tooling.",
+      "repro_code": "import typing\n\nfrom pydantic_core import core_schema\n\n\ndef test_repro():\n    allowed = typing.get_args(typing.get_type_hints(core_schema.UuidSchema)['version'])\n    assert 6 not in allowed and 8 not in allowed\n    schema = core_schema.uuid_schema(version=6)\n    assert schema['version'] == 6\n",
+      "expected_repro_outcome": "pytest exits 0 because version 6 is accepted and stored even though UuidSchema's Literal excludes it.",
+      "suggested_fix": "Widen UuidSchema.version to Literal[1, 3, 4, 5, 6, 7, 8] or reject 6/8 in uuid_schema; the builder and the TypedDict must agree.",
+      "original_index": 0,
+      "citations": [
+        {
+          "repo": "pydantic",
+          "path": "pydantic_core/core_schema.py",
+          "line_start": 1673,
+          "line_end": 1673,
+          "symbol": "UuidSchema",
+          "quote": "    version: Literal[1, 3, 4, 5, 7]",
+          "file_exists": false,
+          "resolved_path": "./data/stack_repos/pydantic/pydantic_core/core_schema.py",
+          "file_lines": 0,
+          "line_out_of_range": false,
+          "quote_match": "missing",
+          "matched_line": null,
+          "matched_line_end": null,
+          "symbol_checked": false,
+          "symbol_found": null,
+          "symbol_kind": null,
+          "symbol_line": null,
+          "verified": false,
+          "reasons": [
+            "file_missing"
+          ],
+          "excerpt": {
+            "text": "",
+            "start": 0,
+            "end": 0,
+            "truncated": false
+          },
+          "in_manifest": false,
+          "token_offset": 0,
+          "file_tokens": 0
+        },
+        {
+          "repo": "pydantic",
+          "path": "pydantic_core/core_schema.py",
+          "line_start": 1680,
+          "line_end": 1690,
+          "symbol": "uuid_schema",
+          "quote": "def uuid_schema(\n    *,\n    version: Literal[1, 3, 4, 5, 6, 7, 8] | None = None,\n    strict: bool | None = None,\n    ref: str | None = None,\n    metadata: dict[str, Any] | None = None,\n    serialization: SerSchema | None = None,\n) -> UuidSchema:\n    return _dict_not_none(\n        type='uuid', version=version, strict=strict, ref=ref, metadata=metadata, serialization=serialization\n    )",
+          "file_exists": false,
+          "resolved_path": "./data/stack_repos/pydantic/pydantic_core/core_schema.py",
+          "file_lines": 0,
+          "line_out_of_range": false,
+          "quote_match": "missing",
+          "matched_line": null,
+          "matched_line_end": null,
+          "symbol_checked": false,
+          "symbol_found": null,
+          "symbol_kind": null,
+          "symbol_line": null,
+          "verified": false,
+          "reasons": [
+            "file_missing"
+          ],
+          "excerpt": {
+            "text": "",
+            "start": 0,
+            "end": 0,
+            "truncated": false
+          },
+          "in_manifest": false,
+          "token_offset": 0,
+          "file_tokens": 0
+        }
+      ],
+      "citation_count": 2,
+      "verified_citations": 0,
+      "verified_repos": [],
+      "repos_verified": 0,
+      "files_spanned": 0,
+      "token_span": 0,
+      "cross_repo": false,
+      "static": {
+        "passed": false,
+        "verified_citations": 0,
+        "citation_count": 2,
+        "verified_repos": [],
+        "files_spanned": 0,
+        "token_span": 0,
+        "exact_quotes": 0,
+        "normalized_quotes": 0,
+        "missing_quotes": 2
+      },
+      "repro": {
+        "executed": true,
+        "returncode": 0,
+        "status": "CONFIRMED_EXECUTABLE",
+        "elapsed_ms": 358,
+        "stdout": ".                                                                        [100%]\n1 passed in 0.02s\n",
+        "stderr": "./.venv/lib/python3.13/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+        "timed_out": false,
+        "reason": "pytest exited 0",
+        "sandbox": "bwrap",
+        "test_file": "test_repro_F1.py",
+        "command": [
+          "/usr/bin/bwrap",
+          "--ro-bind",
+          "/",
+          "/",
+          "--dev",
+          "/dev",
+          "--proc",
+          "/proc",
+          "--tmpfs",
+          "/tmp",
+          "--tmpfs",
+          "~/.ssh",
+          "--bind",
+          "/tmp/seam_xray_repro_F1_21inhh35",
+          "/tmp/seam_xray_repro_F1_21inhh35",
+          "--unshare-all",
+          "--die-with-parent",
+          "--new-session",
+          "--",
+          "./.venv/bin/python",
+          "-m",
+          "pytest",
+          "-q",
+          "--tb=short",
+          "/tmp/seam_xray_repro_F1_21inhh35/test_repro_F1.py"
+        ]
+      },
+      "status": "UNVERIFIED",
+      "classification_reason": "0/2 citations verified; need at least 2 for static classification"
+    },
+    {
+      "id": "F2",
+      "category": "cross_layer_asymmetry",
+      "category_valid": true,
+      "severity": "medium",
+      "severity_valid": true,
+      "severity_original": "medium",
+      "title": "is_subclass_schema is annotated as returning IsInstanceSchema",
+      "repos_involved": [
+        "pydantic"
+      ],
+      "explanation": "The function builds a schema with type 'is-subclass' (the shape described by the adjacent IsSubclassSchema TypedDict), yet its return annotation says IsInstanceSchema, so callers relying on the type contract will treat a subclass check as an instance check.",
+      "repro_code": "import typing\n\nfrom pydantic_core import core_schema\n\n\ndef test_repro():\n    hints = typing.get_type_hints(core_schema.is_subclass_schema)\n    assert hints['return'] is core_schema.IsInstanceSchema\n    schema = core_schema.is_subclass_schema(int)\n    assert schema['type'] == 'is-subclass'\n",
+      "expected_repro_outcome": "pytest exits 0 because the declared return type is IsInstanceSchema while the runtime schema type is is-subclass.",
+      "suggested_fix": "Annotate is_subclass_schema as returning IsSubclassSchema so the static contract matches the constructed schema.",
+      "original_index": 1,
+      "citations": [
+        {
+          "repo": "pydantic",
+          "path": "pydantic_core/core_schema.py",
+          "line_start": 1612,
+          "line_end": 1612,
+          "symbol": "is_subclass_schema",
+          "quote": ") -> IsInstanceSchema:",
+          "file_exists": false,
+          "resolved_path": "./data/stack_repos/pydantic/pydantic_core/core_schema.py",
+          "file_lines": 0,
+          "line_out_of_range": false,
+          "quote_match": "missing",
+          "matched_line": null,
+          "matched_line_end": null,
+          "symbol_checked": false,
+          "symbol_found": null,
+          "symbol_kind": null,
+          "symbol_line": null,
+          "verified": false,
+          "reasons": [
+            "file_missing"
+          ],
+          "excerpt": {
+            "text": "",
+            "start": 0,
+            "end": 0,
+            "truncated": false
+          },
+          "in_manifest": false,
+          "token_offset": 0,
+          "file_tokens": 0
+        },
+        {
+          "repo": "pydantic",
+          "path": "pydantic_core/core_schema.py",
+          "line_start": 1638,
+          "line_end": 1638,
+          "symbol": "is_subclass_schema",
+          "quote": "        type='is-subclass', cls=cls, cls_repr=cls_repr, ref=ref, metadata=metadata, serialization=serialization",
+          "file_exists": false,
+          "resolved_path": "./data/stack_repos/pydantic/pydantic_core/core_schema.py",
+          "file_lines": 0,
+          "line_out_of_range": false,
+          "quote_match": "missing",
+          "matched_line": null,
+          "matched_line_end": null,
+          "symbol_checked": false,
+          "symbol_found": null,
+          "symbol_kind": null,
+          "symbol_line": null,
+          "verified": false,
+          "reasons": [
+            "file_missing"
+          ],
+          "excerpt": {
+            "text": "",
+            "start": 0,
+            "end": 0,
+            "truncated": false
+          },
+          "in_manifest": false,
+          "token_offset": 0,
+          "file_tokens": 0
+        }
+      ],
+      "citation_count": 2,
+      "verified_citations": 0,
+      "verified_repos": [],
+      "repos_verified": 0,
+      "files_spanned": 0,
+      "token_span": 0,
+      "cross_repo": false,
+      "static": {
+        "passed": false,
+        "verified_citations": 0,
+        "citation_count": 2,
+        "verified_repos": [],
+        "files_spanned": 0,
+        "token_span": 0,
+        "exact_quotes": 0,
+        "normalized_quotes": 0,
+        "missing_quotes": 2
+      },
+      "repro": {
+        "executed": true,
+        "returncode": 1,
+        "status": "REPRO_FAILED",
+        "elapsed_ms": 198,
+        "stdout": "F                                                                        [100%]\n=================================== FAILURES ===================================\n__________________________________ test_repro __________________________________\ntest_repro_F2.py:7: in test_repro\n    hints = typing.get_type_hints(core_schema.is_subclass_schema)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n~/.local/share/uv/python/cpython-3.13.15-linux-x86_64-gnu/lib/python3.13/typing.py:2526: in get_type_hints\n    hints[name] = _eval_type(value, globalns, localns, type_params)\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n~/.local/share/uv/python/cpython-3.13.15-linux-x86_64-gnu/lib/python3.13/typing.py:474: in _eval_type\n    return t._evaluate(globalns, localns, type_params, recursive_guard=recursive_guard)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n~/.local/share/uv/python/cpython-3.13.15-linux-x86_64-gnu/lib/python3.13/typing.py:1077: in _evaluate\n    eval(self.__forward_code__, globalns, localns),\n    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n<string>:1: in <module>\n    ???\nE   TypeError: unsupported operand type(s) for |: 'str' and 'NoneType'\n=========================== short test summary info ============================\nFAILED test_repro_F2.py::test_repro - TypeError: unsupported operand type(s) ...\n1 failed in 0.04s\n",
+        "stderr": "./.venv/lib/python3.13/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+        "timed_out": false,
+        "reason": "pytest failed",
+        "sandbox": "bwrap",
+        "test_file": "test_repro_F2.py",
+        "command": [
+          "/usr/bin/bwrap",
+          "--ro-bind",
+          "/",
+          "/",
+          "--dev",
+          "/dev",
+          "--proc",
+          "/proc",
+          "--tmpfs",
+          "/tmp",
+          "--tmpfs",
+          "~/.ssh",
+          "--bind",
+          "/tmp/seam_xray_repro_F2_k6a12fw1",
+          "/tmp/seam_xray_repro_F2_k6a12fw1",
+          "--unshare-all",
+          "--die-with-parent",
+          "--new-session",
+          "--",
+          "./.venv/bin/python",
+          "-m",
+          "pytest",
+          "-q",
+          "--tb=short",
+          "/tmp/seam_xray_repro_F2_k6a12fw1/test_repro_F2.py"
+        ]
+      },
+      "status": "UNVERIFIED",
+      "classification_reason": "0/2 citations verified; need at least 2 for static classification"
+    },
+    {
+      "id": "F3",
+      "category": "cross_layer_asymmetry",
+      "category_valid": true,
+      "severity": "medium",
+      "severity_valid": true,
+      "severity_original": "medium",
+      "title": "enum_schema warns that missing is unused but still forwards it",
+      "repos_involved": [
+        "pydantic"
+      ],
+      "explanation": "The deprecation warning tells callers the missing argument is no longer used, but the returned schema still contains missing, so pydantic-core receives a stale field the warning says has been dropped.",
+      "repro_code": "import warnings\nfrom enum import Enum\n\nfrom pydantic_core import core_schema\n\n\nclass Color(Enum):\n    RED = 1\n\n\ndef test_repro():\n    with warnings.catch_warnings(record=True) as caught:\n        warnings.simplefilter('always')\n        schema = core_schema.enum_schema(Color, list(Color), missing=lambda v: Color.RED)\n    assert any('no longer used' in str(w.message) for w in caught)\n    assert schema.get('missing') is not None\n",
+      "expected_repro_outcome": "pytest exits 0 because the warning says missing is unused while the returned schema still carries it.",
+      "suggested_fix": "Either stop passing missing into _dict_not_none, or keep the field in EnumSchema and correct the warning to say it is deprecated but still forwarded.",
+      "original_index": 2,
+      "citations": [
+        {
+          "repo": "pydantic",
+          "path": "pydantic_core/core_schema.py",
+          "line_start": 1471,
+          "line_end": 1471,
+          "symbol": "enum_schema",
+          "quote": "            'The `missing` argument on `enum_schema()` is deprecated and no longer used.',",
+          "file_exists": false,
+          "resolved_path": "./data/stack_repos/pydantic/pydantic_core/core_schema.py",
+          "file_lines": 0,
+          "line_out_of_range": false,
+          "quote_match": "missing",
+          "matched_line": null,
+          "matched_line_end": null,
+          "symbol_checked": false,
+          "symbol_found": null,
+          "symbol_kind": null,
+          "symbol_line": null,
+          "verified": false,
+          "reasons": [
+            "file_missing"
+          ],
+          "excerpt": {
+            "text": "",
+            "start": 0,
+            "end": 0,
+            "truncated": false
+          },
+          "in_manifest": false,
+          "token_offset": 0,
+          "file_tokens": 0
+        },
+        {
+          "repo": "pydantic",
+          "path": "pydantic_core/core_schema.py",
+          "line_start": 1481,
+          "line_end": 1481,
+          "symbol": "enum_schema",
+          "quote": "        missing=missing,",
+          "file_exists": false,
+          "resolved_path": "./data/stack_repos/pydantic/pydantic_core/core_schema.py",
+          "file_lines": 0,
+          "line_out_of_range": false,
+          "quote_match": "missing",
+          "matched_line": null,
+          "matched_line_end": null,
+          "symbol_checked": false,
+          "symbol_found": null,
+          "symbol_kind": null,
+          "symbol_line": null,
+          "verified": false,
+          "reasons": [
+            "file_missing"
+          ],
+          "excerpt": {
+            "text": "",
+            "start": 0,
+            "end": 0,
+            "truncated": false
+          },
+          "in_manifest": false,
+          "token_offset": 0,
+          "file_tokens": 0
+        }
+      ],
+      "citation_count": 2,
+      "verified_citations": 0,
+      "verified_repos": [],
+      "repos_verified": 0,
+      "files_spanned": 0,
+      "token_span": 0,
+      "cross_repo": false,
+      "static": {
+        "passed": false,
+        "verified_citations": 0,
+        "citation_count": 2,
+        "verified_repos": [],
+        "files_spanned": 0,
+        "token_span": 0,
+        "exact_quotes": 0,
+        "normalized_quotes": 0,
+        "missing_quotes": 2
+      },
+      "repro": {
+        "executed": true,
+        "returncode": 0,
+        "status": "CONFIRMED_EXECUTABLE",
+        "elapsed_ms": 154,
+        "stdout": ".                                                                        [100%]\n1 passed in 0.01s\n",
+        "stderr": "./.venv/lib/python3.13/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+        "timed_out": false,
+        "reason": "pytest exited 0",
+        "sandbox": "bwrap",
+        "test_file": "test_repro_F3.py",
+        "command": [
+          "/usr/bin/bwrap",
+          "--ro-bind",
+          "/",
+          "/",
+          "--dev",
+          "/dev",
+          "--proc",
+          "/proc",
+          "--tmpfs",
+          "/tmp",
+          "--tmpfs",
+          "~/.ssh",
+          "--bind",
+          "/tmp/seam_xray_repro_F3_p665g3c9",
+          "/tmp/seam_xray_repro_F3_p665g3c9",
+          "--unshare-all",
+          "--die-with-parent",
+          "--new-session",
+          "--",
+          "./.venv/bin/python",
+          "-m",
+          "pytest",
+          "-q",
+          "--tb=short",
+          "/tmp/seam_xray_repro_F3_p665g3c9/test_repro_F3.py"
+        ]
+      },
+      "status": "UNVERIFIED",
+      "classification_reason": "0/2 citations verified; need at least 2 for static classification"
+    },
+    {
+      "id": "F4",
+      "category": "doc_code_drift",
+      "category_valid": true,
+      "severity": "medium",
+      "severity_valid": true,
+      "severity_original": "medium",
+      "title": "Range docs promise 416 for invalid ranges but malformed ranges get 400",
+      "repos_involved": [
+        "starlette"
+      ],
+      "explanation": "The response documentation states that an invalid Range header yields 416 Range Not Satisfiable, while FileResponse raises MalformedRangeHeader for ranges such as bytes=5-2 (start greater than end), which the ASGI response layer turns into a 400 response.",
+      "repro_code": "import tempfile\nfrom pathlib import Path\n\nfrom starlette.applications import Starlette\nfrom starlette.responses import FileResponse\nfrom starlette.routing import Route\nfrom starlette.testclient import TestClient\n\n\ndef test_repro():\n    with tempfile.TemporaryDirectory() as tmp:\n        path = Path(tmp) / 'data.txt'\n        path.write_bytes(b'0123456789')\n\n        async def endpoint(request):\n            return FileResponse(path)\n\n        app = Starlette(routes=[Route('/', endpoint)])\n        response = TestClient(app).get('/', headers={'Range': 'bytes=5-2'})\n        assert response.status_code == 400\n",
+      "expected_repro_outcome": "pytest exits 0 because the malformed range produces 400, contradicting the documented 416 for an invalid range.",
+      "suggested_fix": "Raise RangeNotSatisfiable (or map MalformedRangeHeader to 416) for structurally invalid byte ranges, or narrow the documentation to say malformed ranges return 400.",
+      "original_index": 3,
+      "citations": [
+        {
+          "repo": "starlette",
+          "path": "docs/responses.md",
+          "line_start": 209,
+          "line_end": 210,
+          "symbol": "",
+          "quote": "If the request includes a `Range` header, and the file exists, the response will be a `206 Partial Content` response\nwith the requested range of bytes. If the range is invalid, the response will be a `416 Range Not Satisfiable` response.",
+          "file_exists": true,
+          "resolved_path": "./data/stack_repos/starlette/docs/responses.md",
+          "file_lines": 216,
+          "line_out_of_range": false,
+          "quote_match": "exact",
+          "matched_line": 209,
+          "matched_line_end": 210,
+          "symbol_checked": false,
+          "symbol_found": null,
+          "symbol_kind": null,
+          "symbol_line": null,
+          "verified": true,
+          "reasons": [],
+          "excerpt": {
+            "text": "L0207: range unit is supported.\nL0208: \nL0209: If the request includes a `Range` header, and the file exists, the response will be a `206 Partial Content` response\nL0210: with the requested range of bytes. If the range is invalid, the response will be a `416 Range Not Satisfiable` response.\nL0211: \nL0212: ## Third party responses",
+            "start": 207,
+            "end": 212,
+            "truncated": false
+          },
+          "in_manifest": true,
+          "token_offset": 1644614,
+          "file_tokens": 2809
+        },
+        {
+          "repo": "starlette",
+          "path": "starlette/responses.py",
+          "line_start": 1526,
+          "line_end": 1527,
+          "symbol": "FileResponse._parse_range_header",
+          "quote": "        if any(start >= end for start, end in ranges):\n            raise MalformedRangeHeader(\"Range header: start must be less than end\")",
+          "file_exists": true,
+          "resolved_path": "./data/stack_repos/starlette/starlette/responses.py",
+          "file_lines": 616,
+          "line_out_of_range": true,
+          "quote_match": "missing",
+          "matched_line": null,
+          "matched_line_end": null,
+          "symbol_checked": false,
+          "symbol_found": null,
+          "symbol_kind": null,
+          "symbol_line": null,
+          "verified": false,
+          "reasons": [
+            "line_out_of_range"
+          ],
+          "excerpt": {
+            "text": "L0614: \"\"\"\nL0615:             ).encode(\"latin-1\"),\nL0616:         )",
+            "start": 614,
+            "end": 616,
+            "truncated": true
+          },
+          "in_manifest": true,
+          "token_offset": 396781,
+          "file_tokens": 7821
+        }
+      ],
+      "citation_count": 2,
+      "verified_citations": 1,
+      "verified_repos": [
+        "starlette"
+      ],
+      "repos_verified": 1,
+      "files_spanned": 1,
+      "token_span": 2809,
+      "cross_repo": false,
+      "static": {
+        "passed": false,
+        "verified_citations": 1,
+        "citation_count": 2,
+        "verified_repos": [
+          "starlette"
+        ],
+        "files_spanned": 1,
+        "token_span": 2809,
+        "exact_quotes": 1,
+        "normalized_quotes": 0,
+        "missing_quotes": 1
+      },
+      "repro": {
+        "executed": true,
+        "returncode": 0,
+        "status": "CONFIRMED_EXECUTABLE",
+        "elapsed_ms": 229,
+        "stdout": ".                                                                        [100%]\n1 passed in 0.08s\n",
+        "stderr": "./.venv/lib/python3.13/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+        "timed_out": false,
+        "reason": "pytest exited 0",
+        "sandbox": "bwrap",
+        "test_file": "test_repro_F4.py",
+        "command": [
+          "/usr/bin/bwrap",
+          "--ro-bind",
+          "/",
+          "/",
+          "--dev",
+          "/dev",
+          "--proc",
+          "/proc",
+          "--tmpfs",
+          "/tmp",
+          "--tmpfs",
+          "~/.ssh",
+          "--bind",
+          "/tmp/seam_xray_repro_F4_re2fkz4e",
+          "/tmp/seam_xray_repro_F4_re2fkz4e",
+          "--unshare-all",
+          "--die-with-parent",
+          "--new-session",
+          "--",
+          "./.venv/bin/python",
+          "-m",
+          "pytest",
+          "-q",
+          "--tb=short",
+          "/tmp/seam_xray_repro_F4_re2fkz4e/test_repro_F4.py"
+        ]
+      },
+      "status": "UNVERIFIED",
+      "classification_reason": "1/2 citations verified; need at least 2 for static classification"
+    },
+    {
+      "id": "F5",
+      "category": "doc_code_drift",
+      "category_valid": true,
+      "severity": "medium",
+      "severity_valid": true,
+      "severity_original": "medium",
+      "title": "computed_field Args omits serialization_exclude_if",
+      "repos_involved": [
+        "pydantic"
+      ],
+      "explanation": "The computed_field signature exposes serialization_exclude_if, a serialization-affecting parameter, but the Args section documents only property_name, return_schema, alias and metadata, so users cannot discover it from the API docs.",
+      "repro_code": "",
+      "expected_repro_outcome": "No runtime reproduction: this is a documentation omission in a docstring; pytest cannot observe missing prose.",
+      "suggested_fix": "Add a serialization_exclude_if entry to the computed_field docstring Args section describing when it excludes the computed value during serialization.",
+      "original_index": 4,
+      "citations": [
+        {
+          "repo": "pydantic",
+          "path": "pydantic_core/core_schema.py",
+          "line_start": 1529,
+          "line_end": 1529,
+          "symbol": "computed_field",
+          "quote": "    serialization_exclude_if: Callable[[Any], bool] | None = None,",
+          "file_exists": false,
+          "resolved_path": "./data/stack_repos/pydantic/pydantic_core/core_schema.py",
+          "file_lines": 0,
+          "line_out_of_range": false,
+          "quote_match": "missing",
+          "matched_line": null,
+          "matched_line_end": null,
+          "symbol_checked": false,
+          "symbol_found": null,
+          "symbol_kind": null,
+          "symbol_line": null,
+          "verified": false,
+          "reasons": [
+            "file_missing"
+          ],
+          "excerpt": {
+            "text": "",
+            "start": 0,
+            "end": 0,
+            "truncated": false
+          },
+          "in_manifest": false,
+          "token_offset": 0,
+          "file_tokens": 0
+        },
+        {
+          "repo": "pydantic",
+          "path": "pydantic_core/core_schema.py",
+          "line_start": 1535,
+          "line_end": 1539,
+          "symbol": "computed_field",
+          "quote": "    Args:\n        property_name: The name of the property on the model or dataclass\n        return_schema: The schema used for the type returned by the computed field\n        alias: The name to use in the serialized output\n        metadata: Any other information you want to include with the schema, not used by pydantic-core",
+          "file_exists": false,
+          "resolved_path": "./data/stack_repos/pydantic/pydantic_core/core_schema.py",
+          "file_lines": 0,
+          "line_out_of_range": false,
+          "quote_match": "missing",
+          "matched_line": null,
+          "matched_line_end": null,
+          "symbol_checked": false,
+          "symbol_found": null,
+          "symbol_kind": null,
+          "symbol_line": null,
+          "verified": false,
+          "reasons": [
+            "file_missing"
+          ],
+          "excerpt": {
+            "text": "",
+            "start": 0,
+            "end": 0,
+            "truncated": false
+          },
+          "in_manifest": false,
+          "token_offset": 0,
+          "file_tokens": 0
+        }
+      ],
+      "citation_count": 2,
+      "verified_citations": 0,
+      "verified_repos": [],
+      "repos_verified": 0,
+      "files_spanned": 0,
+      "token_span": 0,
+      "cross_repo": false,
+      "static": {
+        "passed": false,
+        "verified_citations": 0,
+        "citation_count": 2,
+        "verified_repos": [],
+        "files_spanned": 0,
+        "token_span": 0,
+        "exact_quotes": 0,
+        "normalized_quotes": 0,
+        "missing_quotes": 2
+      },
+      "repro": {
+        "executed": false,
+        "returncode": -1,
+        "status": "NO_REPRO",
+        "elapsed_ms": 0,
+        "stdout": "",
+        "stderr": "",
+        "timed_out": false,
+        "reason": "no repro_code",
+        "sandbox": "bwrap",
+        "test_file": null
+      },
+      "status": "UNVERIFIED",
+      "classification_reason": "0/2 citations verified; need at least 2 for static classification"
+    }
+  ],
+  "stats": {
+    "findings_total": 5,
+    "confirmed_bugs": 0,
+    "possible_inconsistencies": 0,
+    "unverified": 5,
+    "static_verified_findings": 0,
+    "confirmed_bug_rate": 0.0,
+    "cross_repo_findings": 0,
+    "cross_repo_confirmed": 0,
+    "cross_repo_possible": 0,
+    "citations_total": 10,
+    "citations_verified": 1,
+    "citation_precision": 0.1,
+    "citations_file_exists": 2,
+    "citations_quote_ok": 1,
+    "quotes_exact": 1,
+    "quotes_normalized": 0,
+    "quotes_missing": 9,
+    "symbols_checked": 0,
+    "symbols_found": 0,
+    "symbol_precision": 0.0,
+    "repro_attempted": 4,
+    "repro_confirmed": 3,
+    "repro_failed": 1,
+    "repro_timeout": 0,
+    "repro_no_repro": 1,
+    "repro_skipped_no_sandbox": 0,
+    "repos_cited": [
+      "pydantic",
+      "starlette"
+    ],
+    "repos_verified": [
+      "starlette"
+    ],
+    "files_verified": 1,
+    "token_span_max": 2809,
+    "token_span_sum": 2809,
+    "by_status": {
+      "CONFIRMED_BUG": 0,
+      "POSSIBLE_INCONSISTENCY": 0,
+      "UNVERIFIED": 5
+    },
+    "by_category": {
+      "cross_layer_asymmetry": {
+        "total": 3,
+        "confirmed": 0,
+        "possible": 0,
+        "unverified": 0,
+        "UNVERIFIED": 3
+      },
+      "doc_code_drift": {
+        "total": 2,
+        "confirmed": 0,
+        "possible": 0,
+        "unverified": 0,
+        "UNVERIFIED": 2
+      }
+    },
+    "by_severity": {
+      "high": {
+        "total": 1,
+        "confirmed": 0,
+        "possible": 0,
+        "unverified": 0,
+        "UNVERIFIED": 1
+      },
+      "medium": {
+        "total": 4,
+        "confirmed": 0,
+        "possible": 0,
+        "unverified": 0,
+        "UNVERIFIED": 4
+      }
+    },
+    "run_repro": true,
+    "timeout_s": 20.0
+  },
+  "mode": "rag_64k",
+  "run_repro": true,
+  "timeout_s": 20.0,
+  "stack": {
+    "repos": [
+      "fastapi",
+      "starlette",
+      "pydantic"
+    ],
+    "files": 835,
+    "o200k_tokens": 1649935,
+    "sum_file_tokens": 1649935,
+    "target_tokens": 1650000,
+    "within_budget": true,
+    "prompt_sha256": "02836cdc6116232639958b428cf4cc7f263bc4426a8a1213c0ca375e0af834d0",
+    "prompt_o200k_tokens": 63698,
+    "corpus_sha256": "abbb437b7a5d06775ebaee53f87214c86f353d56d2411ddc0239b978f28dee24",
+    "sections": {
+      "src": {
+        "files": 246,
+        "tokens": 1133343,
+        "lines": 90298
+      },
+      "docs": {
+        "files": 589,
+        "tokens": 516592,
+        "lines": 37001
+      },
+      "tests": {
+        "files": 0,
+        "tokens": 0,
+        "lines": 0
+      }
+    }
+  },
+  "repo_roots": {
+    "fastapi": "./data/stack_repos/fastapi",
+    "starlette": "./data/stack_repos/starlette",
+    "pydantic": "./data/stack_repos/pydantic"
+  },
+  "stack_summary": {
+    "repos": [
+      "fastapi",
+      "starlette",
+      "pydantic"
+    ],
+    "key_boundaries": [
+      "pydantic_core -> pydantic: core-schema TypedDicts and builder functions form the public schema contract",
+      "starlette -> fastapi: Request/Response, streaming and routing primitives are consumed by FastAPI's routing layer",
+      "starlette docs -> starlette source: documented HTTP range semantics versus FileResponse range parsing"
+    ],
+    "architecture_notes": "The stack layers a FastAPI application layer over Starlette's ASGI primitives and Pydantic's validation/serialization core. The highest-risk seams are where schema builder functions and their declared TypedDict contracts diverge, and where Starlette documentation promises HTTP semantics that its FileResponse parser does not actually enforce."
+  },
+  "warnings": [],
+  "schema_version": 2,
+  "generated_utc": "2026-12-09T23:20:51.639356+00:00"
+}

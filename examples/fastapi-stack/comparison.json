@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "generated_utc": "2026-12-09T23:21:27.086535+00:00",
+  "savant_full": {
+    "mode": "full",
+    "findings": 7,
+    "confirmed_bugs": 4,
+    "possible_inconsistencies": 3,
+    "unverified": 0,
+    "cross_repo_findings": 6,
+    "cross_repo_confirmed": 3,
+    "citation_precision": 1.0,
+    "citations_verified": 18,
+    "citations_total": 18,
+    "repro_attempted": 5,
+    "repro_confirmed": 4,
+    "prompt_o200k_tokens": 1651780,
+    "o200k_tokens": 1649935
+  },
+  "rag_64k": {
+    "mode": "rag_64k",
+    "findings": 5,
+    "confirmed_bugs": 0,
+    "possible_inconsistencies": 0,
+    "unverified": 5,
+    "cross_repo_findings": 0,
+    "cross_repo_confirmed": 0,
+    "citation_precision": 0.1,
+    "citations_verified": 1,
+    "citations_total": 10,
+    "repro_attempted": 4,
+    "repro_confirmed": 3,
+    "prompt_o200k_tokens": 63698,
+    "o200k_tokens": 1649935
+  },
+  "recall": {
+    "ground_truth_confirmed": 4,
+    "matched_confirmed": 0,
+    "confirmed_bug_recall": 0.0,
+    "confirmed_bug_recall_pct": 0.0,
+    "static_verified_ground_truth": 7,
+    "matched_static_verified": 0,
+    "static_verified_recall": 0.0,
+    "any_finding_recall": 0.0,
+    "pairs": [],
+    "missed": [
+      {
+        "id": "F1",
+        "title": "AliasPath validation aliases crash FastAPI parameter extraction",
+        "status": "POSSIBLE_INCONSISTENCY",
+        "category": "cross_repo_contract_bug"
+      },
+      {
+        "id": "F2",
+        "title": "Nested request-body limit leaks the inner limit into the outer responder",
+        "status": "CONFIRMED_BUG",
+        "category": "cross_layer_asymmetry"
+      },
+      {
+        "id": "F3",
+        "title": "Starlette accepts negative max_body_size while FastAPI rejects it",
+        "status": "CONFIRMED_BUG",
+        "category": "cross_layer_asymmetry"
+      },
+      {
+        "id": "F4",
+        "title": "FastAPI testing docs recommend httpx while Starlette TestClient requires httpx2",
+        "status": "POSSIBLE_INCONSISTENCY",
+        "category": "doc_code_drift"
+      },
+      {
+        "id": "F5",
+        "title": "FastAPI docs still claim Pydantic 1.x compatibility",
+        "status": "POSSIBLE_INCONSISTENCY",
+        "category": "doc_code_drift"
+      },
+      {
+        "id": "F6",
+        "title": "FastAPI frontend static files omit Allow on 405 while Starlette StaticFiles includes it",
+        "status": "CONFIRMED_BUG",
+        "category": "cross_layer_asymmetry"
+      },
+      {
+        "id": "F7",
+        "title": "Behind-a-proxy docs deprecate root_path but their example still uses it",
+        "status": "CONFIRMED_BUG",
+        "category": "doc_code_drift"
+      }
+    ],
+    "extra": [
+      {
+        "id": "F1",
+        "title": "uuid_schema accepts UUID versions its UuidSchema contract forbids",
+        "status": "UNVERIFIED",
+        "category": "cross_layer_asymmetry"
+      },
+      {
+        "id": "F2",
+        "title": "is_subclass_schema is annotated as returning IsInstanceSchema",
+        "status": "UNVERIFIED",
+        "category": "cross_layer_asymmetry"
+      },
+      {
+        "id": "F3",
+        "title": "enum_schema warns that missing is unused but still forwards it",
+        "status": "UNVERIFIED",
+        "category": "cross_layer_asymmetry"
+      },
+      {
+        "id": "F4",
+        "title": "Range docs promise 416 for invalid ranges but malformed ranges get 400",
+        "status": "UNVERIFIED",
+        "category": "doc_code_drift"
+      },
+      {
+        "id": "F5",
+        "title": "computed_field Args omits serialization_exclude_if",
+        "status": "UNVERIFIED",
+        "category": "doc_code_drift"
+      }
+    ]
+  },
+  "delta": {
+    "confirmed_bugs": -4,
+    "possible_inconsistencies": -3,
+    "citation_precision": -0.9,
+    "prompt_tokens": -1588082
+  }
+}

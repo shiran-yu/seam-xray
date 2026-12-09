@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>seam-xray — Multi-Repo Boundary Map</title>
+<style>
+:root {
+  --bg: #080c16;
+  --bg-2: #0c1322;
+  --panel: rgba(17, 25, 39, 0.88);
+  --panel-solid: #111927;
+  --line: #22304a;
+  --line-soft: #1a2538;
+  --text: #e6edf7;
+  --muted: #8fa3bf;
+  --faint: #677a94;
+  --green: #34d399;
+  --green-dim: rgba(52, 211, 153, 0.12);
+  --amber: #fbbf24;
+  --amber-dim: rgba(251, 191, 36, 0.12);
+  --red: #f87171;
+  --red-dim: rgba(248, 113, 113, 0.12);
+  --cyan: #38bdf8;
+  --violet: #a78bfa;
+  --mono: "SFMono-Regular", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --radius: 16px;
+  --shadow: 0 22px 70px rgba(0, 0, 0, 0.38);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  color: var(--text);
+  background:
+    radial-gradient(1100px 620px at 12% -10%, rgba(56, 189, 248, 0.13), transparent 62%),
+    radial-gradient(900px 600px at 92% 4%, rgba(167, 139, 250, 0.11), transparent 60%),
+    radial-gradient(800px 600px at 50% 115%, rgba(52, 211, 153, 0.07), transparent 65%),
+    linear-gradient(180deg, #080c16 0%, #0a1020 45%, #080c16 100%);
+  background-attachment: fixed;
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.22;
+  background-image:
+    linear-gradient(rgba(120, 150, 190, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120, 150, 190, 0.07) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at 50% 0%, black 10%, transparent 78%);
+  z-index: 0;
+}
+a { color: var(--cyan); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code, pre { font-family: var(--mono); }
+.wrap { position: relative; z-index: 1; width: min(1460px, calc(100% - 40px)); margin: 0 auto; }
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  border-bottom: 1px solid rgba(34, 48, 74, 0.8);
+  background: rgba(8, 12, 22, 0.78);
+  backdrop-filter: blur(14px);
+}
+.topbar-inner { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 13px 0; }
+.brand { display: flex; align-items: baseline; gap: 10px; font-weight: 750; letter-spacing: -0.02em; }
+.brand .logo {
+  display: inline-grid; place-items: center; width: 27px; height: 27px; border-radius: 9px;
+  color: #06121f; background: linear-gradient(135deg, var(--cyan), var(--green));
+  font-size: 18px; font-weight: 900; transform: translateY(3px);
+}
+.brand .word { font-size: 19px; }
+.brand .xray { color: var(--cyan); }
+.tagline { color: var(--muted); font-size: 12.5px; }
+.top-meta { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.top-pill {
+  border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px;
+  color: var(--muted); font-size: 11.5px; background: rgba(17, 25, 39, 0.7);
+}
+.hero { padding: 44px 0 10px; }
+.hero-kicker {
+  display: inline-flex; align-items: center; gap: 8px; color: var(--green);
+  font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+}
+.hero-kicker::before { content: ""; width: 22px; height: 1px; background: var(--green); display: inline-block; }
+h1 { margin: 13px 0 10px; font-size: clamp(30px, 4.5vw, 53px); line-height: 1.04; letter-spacing: -0.035em; }
+h1 .grad { background: linear-gradient(100deg, #e6edf7 5%, var(--cyan) 48%, var(--green) 95%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero p.lede { max-width: 940px; color: var(--muted); font-size: 16.5px; margin: 0 0 24px; }
+.hero p.lede strong { color: var(--text); font-weight: 600; }
+.kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin: 26px 0 8px; }
+.kpi {
+  position: relative; overflow: hidden;
+  border: 1px solid var(--line); border-radius: 14px; padding: 15px 15px 13px;
+  background: linear-gradient(180deg, rgba(20, 31, 50, 0.92), rgba(13, 20, 33, 0.92));
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.16);
+}
+.kpi::after {
+  content: ""; position: absolute; inset: 0 auto auto 0; width: 100%; height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.7), transparent);
+  opacity: 0.55;
+}
+.kpi.green::after { background: linear-gradient(90deg, transparent, var(--green), transparent); }
+.kpi.amber::after { background: linear-gradient(90deg, transparent, var(--amber), transparent); }
+.kpi-icon { color: var(--faint); font-size: 15px; margin-bottom: 7px; }
+.kpi-label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; min-height: 29px; }
+.kpi-value { font-size: 25px; font-weight: 750; letter-spacing: -0.025em; line-height: 1.15; margin-top: 2px; }
+.kpi-sub { color: var(--faint); font-size: 11.5px; margin-top: 5px; }
+.panel {
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--panel); box-shadow: var(--shadow);
+  padding: 22px; margin: 18px 0;
+  backdrop-filter: blur(10px);
+}
+.panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; margin-bottom: 12px; }
+.panel h2 { margin: 0 0 8px; font-size: 20px; letter-spacing: -0.02em; }
+.panel-head h2 { margin: 0; }
+.panel-note { color: var(--faint); font-size: 12px; }
+.diagram { overflow: hidden; }
+.seam-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.repo-rect { transition: stroke 0.18s ease, filter 0.18s ease; }
+.repo-node { cursor: pointer; outline: none; }
+.repo-node:hover .repo-rect, .repo-node:focus-visible .repo-rect { stroke: var(--cyan); filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.35)); }
+.repo-node:focus-visible { outline: none; }
+.repo-name { fill: #f1f6ff; font-family: var(--sans); font-size: 15.5px; font-weight: 700; letter-spacing: -0.01em; }
+.repo-meta { fill: #8fa3bf; font-family: var(--sans); font-size: 11.5px; }
+.repo-sha { fill: #5f7390; font-family: var(--mono); font-size: 10.5px; }
+.svg-empty, .svg-hint { fill: #667a95; font-family: var(--sans); font-size: 12px; }
+.seam-link { cursor: pointer; }
+.seam-path { transition: opacity 0.18s ease, stroke-width 0.18s ease; }
+.seam-link:hover .seam-path { opacity: 1; }
+.arc-label { font-family: var(--mono); font-size: 10.5px; font-weight: 700; paint-order: stroke; stroke: #080c16; stroke-width: 3.5px; stroke-linejoin: round; }
+.legend { display: flex; flex-wrap: wrap; gap: 17px; margin: 4px 0 8px; color: var(--muted); font-size: 12px; }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.dot { width: 9px; height: 9px; border-radius: 999px; display: inline-block; }
+.dot.confirmed { background: var(--green); box-shadow: 0 0 9px rgba(52, 211, 153, 0.7); }
+.dot.possible { background: var(--amber); box-shadow: 0 0 9px rgba(251, 191, 36, 0.55); }
+.dot.unverified { background: var(--red); box-shadow: 0 0 9px rgba(248, 113, 113, 0.55); }
+.dot.node { background: #31415c; border: 1px solid #526b8d; }
+.filters { position: static; padding: 15px 18px; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; justify-content: space-between; }
+.filter-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.filter-status { display: flex; gap: 6px; }
+.chip {
+  border: 1px solid var(--line); background: #0e1728; color: var(--muted);
+  border-radius: 999px; padding: 7px 11px; font: inherit; font-size: 12px; cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+.chip:hover { border-color: #355078; color: var(--text); }
+.chip.active { border-color: var(--cyan); color: #06121f; background: var(--cyan); font-weight: 700; }
+.chip-count { opacity: 0.75; margin-left: 3px; font-variant-numeric: tabular-nums; }
+.field { display: flex; flex-direction: column; gap: 4px; color: var(--faint); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; }
+.field select, .field input {
+  min-width: 135px; border: 1px solid var(--line); border-radius: 9px;
+  background: #0c1423; color: var(--text); padding: 8px 9px; font: inherit;
+  font-size: 12.5px; text-transform: none; letter-spacing: 0;
+}
+.field.search input { min-width: 225px; }
+.field select:focus, .field input:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.13); }
+.check { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12.5px; padding-bottom: 9px; }
+.check input { accent-color: var(--cyan); }
+.reset-btn {
+  border: 1px solid var(--line); background: transparent; color: var(--muted);
+  border-radius: 9px; padding: 8px 11px; font: inherit; font-size: 12px; cursor: pointer;
+}
+.reset-btn:hover { color: var(--text); border-color: #355078; }
+.filter-foot { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line-soft); margin-top: 12px; padding-top: 10px; color: var(--faint); font-size: 12px; }
+.muted { color: var(--muted); }
+.finding {
+  position: relative; border: 1px solid var(--line); border-left: 4px solid #3a4d6b;
+  border-radius: 14px; background: linear-gradient(180deg, rgba(18, 28, 45, 0.95), rgba(12, 19, 31, 0.95));
+  padding: 20px 22px; margin: 15px 0; scroll-margin-top: 150px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.finding:target { border-color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan), 0 0 42px rgba(56, 189, 248, 0.18); }
+.finding.status-confirmed { border-left-color: var(--green); }
+.finding.status-possible { border-left-color: var(--amber); }
+.finding.status-unverified { border-left-color: var(--red); }
+.finding-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.finding-id {
+  font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--cyan);
+  border: 1px solid rgba(56, 189, 248, 0.35); background: rgba(56, 189, 248, 0.09);
+  border-radius: 7px; padding: 3px 7px;
+}
+.finding h3 { margin: 0; font-size: 17px; letter-spacing: -0.015em; flex: 1 1 320px; }
+.finding-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  border-radius: 999px; border: 1px solid transparent;
+  padding: 2.5px 8px; font-size: 9.5px; font-weight: 750; letter-spacing: 0.07em;
+  text-transform: uppercase; white-space: nowrap;
+}
+.badge.confirmed, .badge.verified { color: #06251a; background: var(--green); border-color: var(--green); }
+.badge.possible { color: #2b1c00; background: var(--amber); border-color: var(--amber); }
+.badge.unverified { color: #2a0707; background: var(--red); border-color: var(--red); }
+.badge.normalized { color: #2b1c00; background: #fcd34d; border-color: #fcd34d; }
+.badge.sev-critical { color: #fff; background: #b91c1c; border-color: #ef4444; }
+.badge.sev-high { color: #2a0707; background: #fca5a5; border-color: #f87171; }
+.badge.sev-medium { color: #1e293b; background: #cbd5e1; border-color: #94a3b8; }
+.badge.category { color: #c4b5fd; background: rgba(167, 139, 250, 0.11); border-color: rgba(167, 139, 250, 0.4); }
+.badge.ast { color: #bae6fd; background: rgba(56, 189, 248, 0.09); border-color: rgba(56, 189, 248, 0.32); text-transform: none; letter-spacing: 0.01em; }
+.badge.muted { color: var(--muted); background: rgba(143, 163, 191, 0.08); border-color: rgba(143, 163, 191, 0.25); }
+.finding-meta { display: flex; flex-wrap: wrap; gap: 6px 15px; color: var(--faint); font-size: 11.5px; margin: 11px 0 12px; }
+.finding-meta span::before { content: "·"; color: #3d506c; margin-right: 7px; }
+.finding-meta span:first-child::before { content: ""; margin: 0; }
+.prose { white-space: pre-wrap; margin: 8px 0; color: #c7d4e6; }
+.citations { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 16px 0 4px; }
+.citation { border: 1px solid var(--line-soft); border-radius: 11px; background: #0a1220; overflow: hidden; min-width: 0; }
+.citation-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px; padding: 9px 10px; border-bottom: 1px solid var(--line-soft); background: rgba(20, 31, 50, 0.62); }
+.cite-path { color: #9fd3ff; font-size: 11px; overflow-wrap: anywhere; }
+.badges { display: flex; flex-wrap: wrap; gap: 5px; }
+.line-note { display: block; padding: 5px 10px 0; color: var(--faint); font-size: 10.5px; }
+.code {
+  margin: 0; padding: 11px 12px; overflow: auto; max-height: 330px;
+  color: #c9d8ea; background: #070d18; font-size: 11.2px; line-height: 1.55;
+  tab-size: 4; white-space: pre; border: 0;
+}
+.code.excerpt { border-top: 1px solid var(--line-soft); }
+.code.output { max-height: 240px; color: #a9bad0; font-size: 10.8px; white-space: pre-wrap; }
+.reasons { margin: 0; padding: 8px 10px 10px 28px; color: #fca5a5; font-size: 11px; background: rgba(248, 113, 113, 0.04); }
+.reasons li { margin: 2px 0; }
+.empty-note { color: var(--faint); font-size: 12px; padding: 8px 1px; margin: 0; }
+.repro { border: 1px solid var(--line-soft); border-radius: 11px; margin: 14px 0 4px; background: #0a1220; overflow: hidden; }
+.repro-head { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; padding: 9px 11px; border-bottom: 1px solid var(--line-soft); background: rgba(20, 31, 50, 0.55); }
+.repro-stat { color: var(--faint); font-size: 10.5px; font-family: var(--mono); border-left: 1px solid var(--line); padding-left: 7px; }
+.repro-details { border-top: 1px solid var(--line-soft); }
+.repro-details:first-of-type { border-top: 0; }
+.repro-details summary { cursor: pointer; color: var(--muted); font-size: 11.5px; padding: 8px 11px; user-select: none; }
+.repro-details summary:hover { color: var(--text); }
+.copy-wrap { position: relative; }
+.copy-btn {
+  position: absolute; top: 7px; right: 8px; z-index: 2;
+  border: 1px solid var(--line); background: #0e1728; color: var(--muted);
+  border-radius: 6px; font: inherit; font-size: 10px; padding: 3px 7px; cursor: pointer;
+}
+.copy-btn:hover { color: var(--text); border-color: var(--cyan); }
+.expected { margin: 0; padding: 8px 11px; border-top: 1px solid var(--line-soft); color: var(--faint); font-size: 11.5px; }
+.expected strong { color: var(--muted); }
+.fix { border-top: 1px solid var(--line-soft); margin-top: 12px; padding-top: 10px; }
+.fix h4 { margin: 0 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--green); }
+.finding-cmp { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-top: 1px solid var(--line-soft); margin-top: 12px; padding: 10px 11px; border-radius: 0 0 10px 10px; font-size: 12px; }
+.finding-cmp.found { background: rgba(52, 211, 153, 0.055); }
+.finding-cmp.missed { background: rgba(248, 113, 113, 0.06); border-left: 2px solid var(--red); }
+.finding-cmp.muted-panel { color: var(--faint); background: rgba(143, 163, 191, 0.03); }
+.cmp-kicker { font-size: 9.5px; font-weight: 750; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.finding-cmp.found .cmp-kicker { color: var(--green); }
+.finding-cmp.missed .cmp-kicker { color: var(--red); }
+.cmp-body { color: var(--muted); }
+.finding-foot { color: #566a86; font-size: 10.5px; margin-top: 10px; }
+.empty-state { display: none; text-align: center; color: var(--muted); padding: 46px 20px; border: 1px dashed var(--line); border-radius: 14px; margin: 16px 0; }
+.empty-state.visible { display: block; }
+.comparison { overflow: hidden; }
+.recall-callout { display: flex; align-items: center; gap: 18px; border: 1px solid rgba(52, 211, 153, 0.24); background: linear-gradient(100deg, rgba(52, 211, 153, 0.09), rgba(56, 189, 248, 0.05)); border-radius: 12px; padding: 15px 17px; margin: 6px 0 18px; }
+.recall-number { font-size: 38px; font-weight: 800; letter-spacing: -0.04em; color: var(--green); line-height: 1; }
+.recall-label { font-size: 13px; font-weight: 700; }
+.recall-sub { color: var(--muted); font-size: 12px; }
+.cmp-grid { display: flex; flex-direction: column; gap: 2px; }
+.cmp-head, .cmp-row { display: grid; grid-template-columns: minmax(150px, 1.1fr) minmax(160px, 1fr) minmax(160px, 1fr); gap: 14px; align-items: center; }
+.cmp-head { color: var(--faint); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.09em; padding: 0 0 6px; }
+.cmp-col.full { color: var(--cyan); }
+.cmp-col.rag { color: var(--violet); }
+.cmp-row { padding: 7px 0; border-top: 1px solid var(--line-soft); }
+.cmp-label { color: var(--muted); font-size: 12.5px; }
+.cmp-cell { display: flex; align-items: center; gap: 9px; }
+.cmp-value { font-family: var(--mono); font-size: 12.5px; font-weight: 700; min-width: 28px; text-align: right; }
+.bar { flex: 1; height: 5px; border-radius: 999px; background: #162136; overflow: hidden; }
+.bar span { display: block; height: 100%; border-radius: inherit; }
+.bar.full span { background: linear-gradient(90deg, #1d9dd8, var(--cyan)); }
+.bar.rag span { background: linear-gradient(90deg, #7c5cd6, var(--violet)); }
+.cmp-precision { display: flex; flex-wrap: wrap; gap: 26px; border-top: 1px solid var(--line-soft); margin-top: 10px; padding-top: 13px; color: var(--muted); font-size: 12px; }
+.cmp-precision strong { color: var(--text); font-family: var(--mono); }
+.cmp-precision .cmp-kicker { display: block; margin-bottom: 2px; }
+.cmp-list { margin-top: 16px; }
+.cmp-list h4 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.cmp-list ul { margin: 0; padding-left: 20px; color: var(--muted); font-size: 12px; }
+.cmp-list li { margin: 3px 0; }
+.cmp-list code { color: var(--cyan); }
+.empty-comparison p { max-width: 840px; }
+footer { color: var(--faint); font-size: 11.5px; padding: 24px 0 40px; border-top: 1px solid var(--line-soft); margin-top: 26px; }
+footer .foot-grid { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+footer code { color: var(--muted); }
+@media (max-width: 1120px) {
+  .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .citations { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .wrap { width: calc(100% - 22px); }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filters { position: static; }
+  .filter-row { align-items: stretch; }
+  .field.search input { min-width: 100%; }
+  .cmp-head, .cmp-row { grid-template-columns: 1fr 1fr; }
+  .cmp-head span:first-child { display: none; }
+  .cmp-label { grid-column: 1 / -1; }
+  .recall-number { font-size: 30px; }
+  .finding { padding: 16px; }
+  .finding h3 { flex-basis: 100%; }
+  .topbar-inner { align-items: flex-start; }
+  .tagline { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+@media print {
+  body { background: #fff; color: #111; }
+  body::before, .filters, .topbar, .copy-btn { display: none !important; }
+  .panel, .finding, .kpi { box-shadow: none; border-color: #bbb; background: #fff; color: #111; }
+  .finding { break-inside: avoid; }
+  .code { background: #f6f6f6; color: #111; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="brand"><span class="logo">⌁</span><span class="word">seam<span class="xray">-xray</span></span></div>
+    <div class="tagline">cross-repository boundary audit · one long-context request · mechanical verification</div>
+    <div class="top-meta">
+      <span class="top-pill">v0.1.0</span>
+      <span class="top-pill">zero-CDN</span>
+      <span class="top-pill">full</span>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <section class="hero">
+    <div class="hero-kicker">whole-stack x-ray</div>
+    <h1>Multi-Repo <span class="grad">Boundary Map</span></h1>
+    <p class="lede">One Savant request over <strong>1,651,780 tokens</strong> across
+    <strong>3 repositories</strong> and <strong>835 files</strong>.
+    Every citation was checked against the real filesystem and AST; every confirmed bug was
+    reproduced inside an <strong>offline bubblewrap (bwrap) pytest sandbox</strong>. Un-reproduced findings are labelled
+    possible inconsistencies, never bugs.</p>
+    <div class="kpis"><div class="kpi "><div class="kpi-icon" aria-hidden="true">⌁</div><div class="kpi-label">Stack Tokens (1 Request)</div><div class="kpi-value">1.65M</div><div class="kpi-sub">target 1.65M · single Savant request</div></div><div class="kpi "><div class="kpi-icon" aria-hidden="true">▦</div><div class="kpi-label">Repositories &amp; Files Loaded</div><div class="kpi-value">3 / 835</div><div class="kpi-sub">src 246 · docs 589 · tests 0</div></div><div class="kpi green"><div class="kpi-icon" aria-hidden="true">✓</div><div class="kpi-label">Confirmed Bugs (Live pytest Repro)</div><div class="kpi-value">4</div><div class="kpi-sub">4 exit-0 reproductions</div></div><div class="kpi amber"><div class="kpi-icon" aria-hidden="true">≈</div><div class="kpi-label">Possible Inconsistencies (Static Verified)</div><div class="kpi-value">3</div><div class="kpi-sub">18 verified citations</div></div><div class="kpi "><div class="kpi-icon" aria-hidden="true">◎</div><div class="kpi-label">Citation Precision</div><div class="kpi-value">100.0%</div><div class="kpi-sub">18 / 18 citations</div></div><div class="kpi "><div class="kpi-icon" aria-hidden="true">⇄</div><div class="kpi-label">Savant vs 64K RAG Recall</div><div class="kpi-value">0.0%</div><div class="kpi-sub">0/4 confirmed bugs recovered by 64K RAG</div></div></div>
+  </section>
+
+  <section class="panel diagram">
+    <div class="panel-head"><h2>Seam Architecture</h2><span class="panel-note">click a repo box to filter · click an arc to jump</span></div>
+    <div class="legend">
+      <span><i class="dot confirmed"></i> confirmed (live pytest)</span>
+      <span><i class="dot possible"></i> possible (static verified)</span>
+      <span><i class="dot unverified"></i> unverified</span>
+      <span><i class="dot node"></i> repository</span>
+    </div>
+    <svg class="seam-svg" viewBox="0 0 952 240" role="img" aria-label="Multi-repository seam architecture diagram with 6 cross-repo arcs"><defs><filter id="seamGlow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4.2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter><linearGradient id="nodeFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1b273d"/><stop offset="100%" stop-color="#111927"/></linearGradient></defs><g class="repo-node" data-repo="fastapi" tabindex="0" role="button" aria-label="Filter findings to repository fastapi"><title>fastapi · 639 files · 810,452 o200k tokens · 23f37aecf6</title><rect x="46.0" y="72.0" width="208" height="96" rx="14" fill="url(#nodeFill)" stroke="#2b3a55" stroke-width="1.2" class="repo-rect"/><rect x="46.0" y="72.0" width="208" height="3.5" rx="1.75" fill="#38bdf8" opacity="0.95"/><circle cx="64.0" cy="102.0" r="5" fill="#38bdf8" opacity="0.9"/><text x="78.0" y="107.0" class="repo-name">fastapi</text><text x="64.0" y="134.0" class="repo-meta">639 files · 810.5K tokens</text><text x="64.0" y="152.0" class="repo-sha">23f37aecf6</text></g><g class="repo-node" data-repo="starlette" tabindex="0" role="button" aria-label="Filter findings to repository starlette"><title>starlette · 73 files · 140,896 o200k tokens · 8aa828ceaf</title><rect x="372.0" y="72.0" width="208" height="96" rx="14" fill="url(#nodeFill)" stroke="#2b3a55" stroke-width="1.2" class="repo-rect"/><rect x="372.0" y="72.0" width="208" height="3.5" rx="1.75" fill="#a78bfa" opacity="0.95"/><circle cx="390.0" cy="102.0" r="5" fill="#a78bfa" opacity="0.9"/><text x="404.0" y="107.0" class="repo-name">starlette</text><text x="390.0" y="134.0" class="repo-meta">73 files · 140.9K tokens</text><text x="390.0" y="152.0" class="repo-sha">8aa828ceaf</text></g><g class="repo-node" data-repo="pydantic" tabindex="0" role="button" aria-label="Filter findings to repository pydantic"><title>pydantic · 123 files · 698,587 o200k tokens · 1642a81617</title><rect x="698.0" y="72.0" width="208" height="96" rx="14" fill="url(#nodeFill)" stroke="#2b3a55" stroke-width="1.2" class="repo-rect"/><rect x="698.0" y="72.0" width="208" height="3.5" rx="1.75" fill="#34d399" opacity="0.95"/><circle cx="716.0" cy="102.0" r="5" fill="#34d399" opacity="0.9"/><text x="730.0" y="107.0" class="repo-name">pydantic</text><text x="716.0" y="134.0" class="repo-meta">123 files · 698.6K tokens</text><text x="716.0" y="152.0" class="repo-sha">1642a81617</text></g><a href="#finding-0" class="seam-link" data-finding="finding-0"><title>F1 · AliasPath validation aliases crash FastAPI parameter extraction · POSSIBLE INCONSISTENCY</title><path d="M 150.0 72.0 Q 476.0 10.0 802.0 72.0" fill="none" stroke="#fbbf24" stroke-width="9.2" opacity="0.28" filter="url(#seamGlow)" stroke-linecap="round"/><path d="M 150.0 72.0 Q 476.0 10.0 802.0 72.0" fill="none" stroke="#fbbf24" stroke-width="3.2" opacity="0.95" stroke-linecap="round" class="seam-path"/><text x="476.0" y="35.0" text-anchor="middle" class="arc-label" fill="#fbbf24">F1</text></a><a href="#finding-1" class="seam-link" data-finding="finding-1"><title>F2 · Nested request-body limit leaks the inner limit into the outer responder · CONFIRMED BUG</title><path d="M 254.0 120.0 Q 313.0 86.0 372.0 120.0" fill="none" stroke="#34d399" stroke-width="9.2" opacity="0.28" filter="url(#seamGlow)" stroke-linecap="round"/><path d="M 254.0 120.0 Q 313.0 86.0 372.0 120.0" fill="none" stroke="#34d399" stroke-width="3.2" opacity="0.95" stroke-linecap="round" class="seam-path"/><text x="313.0" y="97.0" text-anchor="middle" class="arc-label" fill="#34d399">F2</text></a><a href="#finding-2" class="seam-link" data-finding="finding-2"><title>F3 · Starlette accepts negative max_body_size while FastAPI rejects it · CONFIRMED BUG</title><path d="M 254.0 120.0 Q 313.0 171.0 372.0 120.0" fill="none" stroke="#34d399" stroke-width="8.3" opacity="0.28" filter="url(#seamGlow)" stroke-linecap="round"/><path d="M 254.0 120.0 Q 313.0 171.0 372.0 120.0" fill="none" stroke="#34d399" stroke-width="2.3" opacity="0.95" stroke-linecap="round" class="seam-path"/><text x="313.0" y="139.5" text-anchor="middle" class="arc-label" fill="#34d399">F3</text></a><a href="#finding-3" class="seam-link" data-finding="finding-3"><title>F4 · FastAPI testing docs recommend httpx while Starlette TestClient requires httpx2 · POSSIBLE INCONSISTENCY</title><path d="M 254.0 120.0 Q 313.0 52.0 372.0 120.0" fill="none" stroke="#fbbf24" stroke-width="8.3" opacity="0.28" filter="url(#seamGlow)" stroke-linecap="round"/><path d="M 254.0 120.0 Q 313.0 52.0 372.0 120.0" fill="none" stroke="#fbbf24" stroke-width="2.3" opacity="0.95" stroke-linecap="round" class="seam-path"/><text x="313.0" y="80.0" text-anchor="middle" class="arc-label" fill="#fbbf24">F4</text></a><a href="#finding-4" class="seam-link" data-finding="finding-4"><title>F5 · FastAPI docs still claim Pydantic 1.x compatibility · POSSIBLE INCONSISTENCY</title><path d="M 150.0 72.0 Q 476.0 -10.0 802.0 72.0" fill="none" stroke="#fbbf24" stroke-width="8.3" opacity="0.28" filter="url(#seamGlow)" stroke-linecap="round"/><path d="M 150.0 72.0 Q 476.0 -10.0 802.0 72.0" fill="none" stroke="#fbbf24" stroke-width="2.3" opacity="0.95" stroke-linecap="round" class="seam-path"/><text x="476.0" y="25.0" text-anchor="middle" class="arc-label" fill="#fbbf24">F5</text></a><a href="#finding-5" class="seam-link" data-finding="finding-5"><title>F6 · FastAPI frontend static files omit Allow on 405 while Starlette StaticFiles includes it · CONFIRMED BUG</title><path d="M 254.0 120.0 Q 313.0 205.0 372.0 120.0" fill="none" stroke="#34d399" stroke-width="8.3" opacity="0.28" filter="url(#seamGlow)" stroke-linecap="round"/><path d="M 254.0 120.0 Q 313.0 205.0 372.0 120.0" fill="none" stroke="#34d399" stroke-width="2.3" opacity="0.95" stroke-linecap="round" class="seam-path"/><text x="313.0" y="156.5" text-anchor="middle" class="arc-label" fill="#34d399">F6</text></a><text x="936" y="228" text-anchor="end" class="svg-hint">click an arc to jump to its finding</text></svg>
+  </section>
+
+  <section class="panel comparison"><div class="panel-head"><h2>Savant full-stack vs 64K RAG baseline</h2><span class="panel-note">same corpus · same prompt · same verifier</span></div><div class="recall-callout"><div class="recall-number">0.0%</div><div><div class="recall-label">confirmed-bug recall</div><div class="recall-sub">0 of 4 live-confirmed full-stack bugs recovered by the 64K baseline</div></div></div><div class="cmp-grid"><div class="cmp-head"><span></span><span class="cmp-col full">Savant full</span><span class="cmp-col rag">64K RAG</span></div><div class="cmp-row"><div class="cmp-label">Confirmed bugs</div><div class="cmp-cell"><span class="cmp-value">4</span><div class="bar full"><span style="width:100.0%"></span></div></div><div class="cmp-cell"><span class="cmp-value">0</span><div class="bar rag"><span style="width:0.0%"></span></div></div></div><div class="cmp-row"><div class="cmp-label">Possible inconsistencies</div><div class="cmp-cell"><span class="cmp-value">3</span><div class="bar full"><span style="width:100.0%"></span></div></div><div class="cmp-cell"><span class="cmp-value">0</span><div class="bar rag"><span style="width:0.0%"></span></div></div></div><div class="cmp-row"><div class="cmp-label">Cross-repo findings</div><div class="cmp-cell"><span class="cmp-value">6</span><div class="bar full"><span style="width:100.0%"></span></div></div><div class="cmp-cell"><span class="cmp-value">0</span><div class="bar rag"><span style="width:0.0%"></span></div></div></div><div class="cmp-row"><div class="cmp-label">Findings returned</div><div class="cmp-cell"><span class="cmp-value">7</span><div class="bar full"><span style="width:100.0%"></span></div></div><div class="cmp-cell"><span class="cmp-value">5</span><div class="bar rag"><span style="width:71.4%"></span></div></div></div></div><div class="cmp-precision"><div><span class="cmp-kicker">Citation precision</span><strong>100.0%</strong> full-stack · <strong>10.0%</strong> RAG</div><div><span class="cmp-kicker">Prompt tokens</span><strong>1,651,780</strong> full-stack · <strong>63,698</strong> RAG</div></div><div class="cmp-list"><h4>Missed by 64K RAG</h4><ul><li><code>F1</code> AliasPath validation aliases crash FastAPI parameter extraction</li><li><code>F2</code> Nested request-body limit leaks the inner limit into the outer responder</li><li><code>F3</code> Starlette accepts negative max_body_size while FastAPI rejects it</li><li><code>F4</code> FastAPI testing docs recommend httpx while Starlette TestClient requires httpx2</li><li><code>F5</code> FastAPI docs still claim Pydantic 1.x compatibility</li><li><code>F6</code> FastAPI frontend static files omit Allow on 405 while Starlette StaticFiles includes it</li><li><code>F7</code> Behind-a-proxy docs deprecate root_path but their example still uses it</li></ul></div><div class="cmp-list"><h4>Only in 64K RAG</h4><ul><li><code>F1</code> uuid_schema accepts UUID versions its UuidSchema contract forbids (UNVERIFIED)</li><li><code>F2</code> is_subclass_schema is annotated as returning IsInstanceSchema (UNVERIFIED)</li><li><code>F3</code> enum_schema warns that missing is unused but still forwards it (UNVERIFIED)</li><li><code>F4</code> Range docs promise 416 for invalid ranges but malformed ranges get 400 (UNVERIFIED)</li><li><code>F5</code> computed_field Args omits serialization_exclude_if (UNVERIFIED)</li></ul></div></section>
+
+  <section class="panel filters" id="filters"><div class="filter-row"><div class="filter-group filter-status" role="group" aria-label="Filter by verification status"><button class="chip active" data-status-filter="all" aria-pressed="true">All <span class="chip-count" data-count="all">0</span></button><button class="chip" data-status-filter="CONFIRMED_BUG" aria-pressed="false">Confirmed <span class="chip-count" data-count="confirmed">0</span></button><button class="chip" data-status-filter="POSSIBLE_INCONSISTENCY" aria-pressed="false">Possible <span class="chip-count" data-count="possible">0</span></button><button class="chip" data-status-filter="UNVERIFIED" aria-pressed="false">Unverified <span class="chip-count" data-count="unverified">0</span></button></div><div class="filter-group"><label class="field"><span>Category</span><select id="category-filter"><option value="all">all categories</option><option value="cross_repo_contract_bug">cross-repo contract</option><option value="cross_layer_asymmetry">cross-layer asymmetry</option><option value="doc_code_drift">doc / code drift</option><option value="silent_failure">silent failure</option></select></label><label class="field"><span>Repository</span><select id="repo-filter"><option value="all">all repositories</option><option value="fastapi">fastapi</option><option value="starlette">starlette</option><option value="pydantic">pydantic</option></select></label><label class="check"><input type="checkbox" id="cross-filter"> <span>cross-repo only</span></label><label class="field search"><span>Search</span><input type="search" id="search-filter" placeholder="title, explanation, repo…"></label><button class="reset-btn" id="reset-filters">Reset</button></div></div><div class="filter-foot"><span id="visible-count">Showing 0 findings</span><span class="muted">click an arc above to jump to it</span></div></section>
+
+  <section id="findings">
+    <article class="finding status-possible sev-high" id="finding-0" data-status="POSSIBLE_INCONSISTENCY" data-category="cross_repo_contract_bug" data-cross="1" data-repos="fastapi pydantic" data-search="aliaspath validation aliases crash fastapi parameter extraction fastapi advertises pydantic aliaspath as a valid validation_alias, but _get_param_aliases returns the aliaspath object itself as the request key. request_params_to_args then uses that key in a dict/multidict membership test; aliaspath is a non-frozen dataclass and therefore unhashable, so the request raises typeerror instead of reading the query parameter. fastapi, pydantic"><div class="finding-head"><span class="finding-id">F1</span><h3>AliasPath validation aliases crash FastAPI parameter extraction</h3><div class="finding-badges"><span class="badge possible">POSSIBLE INCONSISTENCY</span><span class="badge sev-high">HIGH</span><span class="badge category">cross-repo contract</span></div></div><div class="finding-meta"><span>fastapi, pydantic</span><span>cross-repo</span><span>2 files spanned</span><span>598,853 token span</span><span>3/3 citations verified</span></div><p class="prose">FastAPI advertises Pydantic AliasPath as a valid validation_alias, but _get_param_aliases returns the AliasPath object itself as the request key. request_params_to_args then uses that key in a dict/multidict membership test; AliasPath is a non-frozen dataclass and therefore unhashable, so the request raises TypeError instead of reading the query parameter.</p><div class="citations"><div class="citation"><div class="citation-head"><code class="cite-path">fastapi/fastapi/dependencies/utils.py:L1024-L1027</code><div class="badges"><span class="badge verified" title="Quote matched the real line exactly">VERIFIED EXACT</span><span class="badge ast" title="Symbol found in the file AST">AST function: request_params_to_args</span></div></div><pre class="code excerpt">L1022:             v_, errors_ = _request_param_model_to_args(field, model, received_params)
+L1023:         else:
+L1024:             aliases = _get_param_aliases(field)
+L1025:             _, alias = next(
+L1026:                 (pair for pair in aliases if pair[1] in received_params), aliases[0]
+L1027:             )
+L1028:             value = _get_multidict_value(field, received_params, alias=alias)
+L1029:             field_info = field.field_info</pre></div><div class="citation"><div class="citation-head"><code class="cite-path">fastapi/fastapi/dependencies/utils.py:L1523-L1526</code><div class="badges"><span class="badge verified" title="Quote matched the real line exactly">VERIFIED EXACT</span><span class="badge ast" title="Symbol found in the file AST">AST function: _get_param_aliases</span></div></div><pre class="code excerpt">L1521:         request_alias = alias.replace(&quot;_&quot;, &quot;-&quot;)
+L1522:     validation_alias = field.field_info.validation_alias
+L1523:     if isinstance(field.field_info, params.Path) or isinstance(
+L1524:         validation_alias, AliasPath
+L1525:     ):
+L1526:         return [(alias, request_alias)]
+L1527:     aliases = [(alias, request_alias)]
+L1528:     if isinstance(validation_alias, AliasChoices):</pre></div><div class="citation"><div class="citation-head"><code class="cite-path">pydantic/pydantic/aliases.py:L14-L15</code><div class="badges"><span class="badge verified" title="Quote matched the real line exactly">VERIFIED EXACT</span><span class="badge ast" title="Symbol found in the file AST">AST class: AliasPath</span></div></div><pre class="code excerpt">L0012: 
+L0013: 
+L0014: @dataclasses.dataclass(slots=True)
+L0015: class AliasPath:
+L0016:     &quot;&quot;&quot;!!! abstract &quot;Usage Documentation&quot;
+L0017:         [`AliasPath` and `AliasChoices`](../concepts/alias.md#aliaspath-and-aliaschoices)</pre></div></div><div class="repro"><div class="repro-head"><span class="badge unverified" title="pytest did not exit 0; the anomaly was not demonstrated">REPRO FAILED</span><span class="repro-stat">exit 1</span><span class="repro-stat">425 ms</span><span class="repro-stat">REPRO_FAILED</span></div><details class="repro-details" open><summary>runnable pytest reproduction</summary><div class="copy-wrap"><button class="copy-btn" data-copy="repro-F1">copy</button><pre class="code" id="repro-F1">import pytest
+from fastapi import Query
+from fastapi.dependencies.utils import request_params_to_args
+from fastapi.utils import create_model_field
+from pydantic import AliasPath
+from starlette.datastructures import QueryParams
+
+
+def test_repro():
+    field = create_model_field(
+        name=&#x27;q&#x27;,
+        type_=str,
+        field_info=Query(validation_alias=AliasPath(&#x27;data&#x27;, &#x27;x&#x27;)),
+    )
+    with pytest.raises(TypeError):
+        request_params_to_args([field], QueryParams(&#x27;data=x&#x27;))
+</pre></div></details><details class="repro-details"><summary>captured pytest stdout</summary><pre class="code output">F                                                                        [100%]
+=================================== FAILURES ===================================
+__________________________________ test_repro __________________________________
+test_repro_F1.py:15: in test_repro
+    with pytest.raises(TypeError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE TypeError
+=========================== short test summary info ============================
+FAILED test_repro_F1.py::test_repro - Failed: DID NOT RAISE TypeError
+1 failed in 0.26s
+</pre></details><details class="repro-details"><summary>captured stderr</summary><pre class="code output">./.venv/lib/python3.13/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option &quot;asyncio_default_fixture_loop_scope&quot; is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to &quot;function&quot; scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: &quot;function&quot;, &quot;class&quot;, &quot;module&quot;, &quot;package&quot;, &quot;session&quot;. Set it to &quot;fixture-scope&quot; to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+</pre></details><p class="expected"><strong>Expected outcome:</strong> pytest exits 0 because the AliasPath request key is unhashable in the QueryParams membership test.</p></div><div class="fix"><h4>Suggested fix</h4><p class="prose">Normalize non-str validation aliases in _get_param_aliases, or reject AliasPath for non-body parameters with a clear validation error; callers must never receive an unhashable alias as a request key.</p></div><div class="finding-cmp muted-panel"><span class="cmp-kicker">64K RAG</span><span class="cmp-body">No matching baseline finding.</span></div><div class="finding-foot">Static classification: 3/3 citations verified; live reproduction status=REPRO_FAILED</div></article><article class="finding status-confirmed sev-high" id="finding-1" data-status="CONFIRMED_BUG" data-category="cross_layer_asymmetry" data-cross="1" data-repos="fastapi starlette" data-search="nested request-body limit leaks the inner limit into the outer responder starlette&#x27;s nested requestbodylimitmiddleware mutates the already-active outer responder&#x27;s max_body_size and never restores it. fastapi deliberately nests route/router limits inside the app-level limit, so after a route with a larger limit returns, the outer responder keeps that larger limit for the rest of the request and can read beyond the app limit. fastapi, starlette"><div class="finding-head"><span class="finding-id">F2</span><h3>Nested request-body limit leaks the inner limit into the outer responder</h3><div class="finding-badges"><span class="badge confirmed">CONFIRMED BUG</span><span class="badge sev-high">HIGH</span><span class="badge category">cross-layer asymmetry</span></div></div><div class="finding-meta"><span>fastapi, starlette</span><span>cross-repo</span><span>2 files spanned</span><span>214,257 token span</span><span>2/2 citations verified</span></div><p class="prose">Starlette&#x27;s nested RequestBodyLimitMiddleware mutates the already-active outer responder&#x27;s max_body_size and never restores it. FastAPI deliberately nests route/router limits inside the app-level limit, so after a route with a larger limit returns, the outer responder keeps that larger limit for the rest of the request and can read beyond the app limit.</p><div class="citations"><div class="citation"><div class="citation-head"><code class="cite-path">starlette/starlette/middleware/body_limit.py:L75-L80</code><div class="badges"><span class="badge verified" title="Quote matched the real line exactly">VERIFIED EXACT</span><span class="badge ast" title="Symbol found in the file AST">AST method: RequestBodyLimitResponder.__call__</span></div></div><pre class="code excerpt">L0073:         scope[MAX_BODY_SIZE_SCOPE_KEY] = self.max_body_size
+L0074: 
+L0075:         active_responder = cast(RequestBodyLimitResponder | None, scope.get(_BODY_LIMIT_RESPONDER_SCOPE_KEY))
+L0076:         if active_responder is not None:
+L0077:             active_responder.max_body_size = self.max_body_size
+L0078:             if active_responder.total_size &gt; active_responder.max_body_size:
+L0079:                 raise _RequestBodyTooLarge
+L0080:             return await self.app(scope, receive, send)
+L0081: 
+L0082:         self._scope = scope</pre></div><div class="citation"><div class="citation-head"><code class="cite-path">fastapi/fastapi/routing.py:L2719-L2723</code><div class="badges"><span class="badge verified" title="Quote matched the real line exactly">VERIFIED EXACT</span><span class="badge ast" title="Symbol found in the file AST">AST method: APIRouter.__init__</span></div></div><pre class="code excerpt">L2717:             default=default,
+L2718:             lifespan=lifespan_context,
+L2719:             middleware=(
+L2720:                 [Middleware(wrap_app_with_body_limit, max_body_size=max_body_size)]
+L2721:                 if max_body_size is not None
+L2722:                 else None
+L2723:             ),
+L2724:         )
+L2725:         if prefix:</pre></div></div><div class="repro"><div class="repro-head"><span class="badge verified" title="pytest exited 0; the anomaly was reproduced">LIVE PYTEST CONFIRMED</span><span class="repro-stat">exit 0</span><span class="repro-stat">152 ms</span><span class="repro-stat">CONFIRMED_EXECUTABLE</span></div><details class="repro-details" open><summary>runnable pytest reproduction</summary><div class="copy-wrap"><button class="copy-btn" data-copy="repro-F2">copy</button><pre class="code" id="repro-F2">import asyncio
+
+from starlette.middleware.body_limit import RequestBodyLimitMiddleware
+
+
+def test_repro():
+    events = []
+
+    async def inner_app(scope, receive, send):
+        message = await receive()
+        events.append((&#x27;inner&#x27;, len(message[&#x27;body&#x27;])))
+
+    async def outer_app(scope, receive, send):
+        await RequestBodyLimitMiddleware(inner_app, max_body_size=100)(scope, receive, send)
+        message = await receive()
+        events.append((&#x27;outer&#x27;, len(message[&#x27;body&#x27;])))
+        await send({&#x27;type&#x27;: &#x27;http.response.start&#x27;, &#x27;status&#x27;: 200, &#x27;headers&#x27;: []})
+        await send({&#x27;type&#x27;: &#x27;http.response.body&#x27;, &#x27;body&#x27;: b&#x27;&#x27;})
+
+    chunks = [
+        {&#x27;type&#x27;: &#x27;http.request&#x27;, &#x27;body&#x27;: b&#x27;123456&#x27;, &#x27;more_body&#x27;: True},
+        {&#x27;type&#x27;: &#x27;http.request&#x27;, &#x27;body&#x27;: b&#x27;abcdef&#x27;, &#x27;more_body&#x27;: False},
+    ]
+    index = 0
+
+    async def receive():
+        nonlocal index
+        message = chunks[index]
+        index += 1
+        return message
+
+    sent = []
+
+    async def send(message):
+        sent.append(message)
+
+    scope = {&#x27;type&#x27;: &#x27;http&#x27;, &#x27;headers&#x27;: [], &#x27;method&#x27;: &#x27;POST&#x27;, &#x27;path&#x27;: &#x27;/&#x27;}
+
+    async def run():
+        await RequestBodyLimitMiddleware(outer_app, max_body_size=10)(scope, receive, send)
+
+    asyncio.run(run())
+    assert events == [(&#x27;inner&#x27;, 6), (&#x27;outer&#x27;, 6)]
+    assert sent[0][&#x27;status&#x27;] == 200
+</pre></div></details><details class="repro-details"><summary>captured pytest stdout</summary><pre class="code output">.                                                                        [100%]
+1 passed in 0.01s
+</pre></details><details class="repro-details"><summary>captured stderr</summary><pre class="code output">./.venv/lib/python3.13/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option &quot;asyncio_default_fixture_loop_scope&quot; is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to &quot;function&quot; scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: &quot;function&quot;, &quot;class&quot;, &quot;module&quot;, &quot;package&quot;, &quot;session&quot;. Set it to &quot;fixture-scope&quot; to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+</pre></details><p class="expected"><strong>Expected outcome:</strong> pytest exits 0 because the second 6-byte read is allowed after the inner 100-byte limit was applied, even though the outer limit is 10 bytes.</p></div><div class="fix"><h4>Suggested fix</h4><p class="prose">Save the active responder&#x27;s previous max_body_size and restore it in a finally block when the nested middleware exits.</p></div><div class="finding-cmp missed"><span class="cmp-kicker">MISSED BY 64K RAG</span><span class="cmp-body">This live-confirmed bug had no matching baseline finding.</span></div><div class="finding-foot">Static classification: 2/2 citations verified; live pytest exited 0 in 152 ms</div></article><article class="finding status-confirmed sev-medium" id="finding-2" data-status="CONFIRMED_BUG" data-category="cross_layer_asymmetry" data-cross="1" data-repos="fastapi starlette" data-search="starlette accepts negative max_body_size while fastapi rejects it starlette documents max_body_size as non-negative, but neither starlette nor the middleware validates it; a negative value makes the responder treat every body, including an empty one, as too large. fastapi&#x27;s own validate_max_body_size rejects the same value, so the two layers disagree about a shared configuration contract. fastapi, starlette"><div class="finding-head"><span class="finding-id">F3</span><h3>Starlette accepts negative max_body_size while FastAPI rejects it</h3><div class="finding-badges"><span class="badge confirmed">CONFIRMED BUG</span><span class="badge sev-medium">MEDIUM</span><span class="badge category">cross-layer asymmetry</span></div></div><div class="finding-meta"><span>fastapi, starlette</span><span>cross-repo</span><span>3 files spanned</span><span>374,805 token span</span><span>3/3 citations verified</span></div><p class="prose">Starlette documents max_body_size as non-negative, but neither Starlette nor the middleware validates it; a negative value makes the responder treat every body, including an empty one, as too large. FastAPI&#x27;s own validate_max_body_size rejects the same value, so the two layers disagree about a shared configuration contract.</p><div class="citations"><div class="citation"><div class="citation-head"><code class="cite-path">starlette/starlette/applications.py:L52-L53</code><div class="badges"><span class="badge verified" title="Quote matched the real line exactly">VERIFIED EXACT</span><span class="badge ast" title="Symbol found in the file AST">AST method: Starlette.__init__</span></div></div><pre class="code excerpt">L0050:                 startup and shutdown tasks. This is a newer style that replaces the
+L0051:                 `on_startup` and `on_shutdown` handlers. Use one or the other, not both.
+L0052:             max_body_size: Non-negative maximum total size in bytes of an HTTP request
+L0053:                 body. The default, `None`, does not limit request body size.
+L0054:         &quot;&quot;&quot;
+L0055:         self.debug = debug</pre></div><div class="citation"><div class="citation-head"><code class="cite-path">starlette/starlette/middleware/body_limit.py:L104-L112</code><div class="badges"><span class="badge verified" title="Quote matched the real line exactly">VERIFIED EXACT</span><span class="badge ast" title="Symbol found in the file AST">AST method: RequestBodyLimitResponder.receive_with_limit</span></div></div><pre class="code excerpt">L0102:                 scope[MAX_BODY_SIZE_SCOPE_KEY] = previous_scope_limit
+L0103: 
+L0104:     async def receive_with_limit(self) -&gt; Message:
+L0105:         if self.content_length is not None and self.content_length &gt; self.max_body_size:
+L0106:             raise _RequestBodyTooLarge
+L0107: 
+L0108:         message = await self.receive()
+L0109:         if message[&quot;type&quot;] == &quot;http.request&quot;:
+L0110:             self.total_size += len(message.get(&quot;body&quot;, b&quot;&quot;))
+L0111:             if self.total_size &gt; self.max_body_size:
+L0112:                 raise _RequestBodyTooLarge
+L0113:         return message
+L0114: </pre></div><div class="citation"><div class="citation-head"><code class="cite-path">fastapi/fastapi/_body_limit.py:L21-L29</code><div class="badges"><span class="badge verified" title="Quote matched the real line exactly">VERIFIED EXACT</span><span class="badge ast" title="Symbol found in the file AST">AST function: validate_max_body_size</span></div></div><pre class="code excerpt">L0019: 
+L0020: 
+L0021: def validate_max_body_size(max_body_size: int | None) -&gt; None:
+L0022:     if max_body_size is None:
+L0023:         return
+L0024:     if (
+L0025:         isinstance(max_body_size, bool)
+L0026:         or not isinstance(max_body_size, int)
+L0027:         or max_body_size &lt; 0
+L0028:     ):
+L0029:         raise ValueError(&quot;max_body_size must be a non-negative integer or None&quot;)
+L0030: 
+L0031: </pre></div></div><div class="repro"><div class="repro-head"><span class="badge verified" title="pytest exited 0; the anomaly was reproduced">LIVE PYTEST CONFIRMED</span><span class="repro-stat">exit 0</span><span class="repro-stat">244 ms</span><span class="repro-stat">CONFIRMED_EXECUTABLE</span></div><details class="repro-details" open><summary>runnable pytest reproduction</summary><div class="copy-wrap"><button class="copy-btn" data-copy="repro-F3">copy</button><pre class="code" id="repro-F3">import pytest
+from fastapi import FastAPI
+from starlette.applications import Starlette
+
+
+def test_repro():
+    with pytest.raises(ValueError):
+        FastAPI(max_body_size=-1)
+    app = Starlette(max_body_size=-1)
+    assert app.max_body_size == -1
+</pre></div></details><details class="repro-details"><summary>captured pytest stdout</summary><pre class="code output">.                                                                        [100%]
+1 passed in 0.08s
+</pre></details><details class="repro-details"><summary>captured stderr</summary><pre class="code output">./.venv/lib/python3.13/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option &quot;asyncio_default_fixture_loop_scope&quot; is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to &quot;function&quot; scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: &quot;function&quot;, &quot;class&quot;, &quot;module&quot;, &quot;package&quot;, &quot;session&quot;. Set it to &quot;fixture-scope&quot; to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+</pre></details><p class="expected"><strong>Expected outcome:</strong> pytest exits 0 because FastAPI rejects -1 while Starlette accepts it.</p></div><div class="fix"><h4>Suggested fix</h4><p class="prose">Validate max_body_size centrally in Starlette (reject bool or negative ints) so FastAPI and Starlette enforce the same contract.</p></div><div class="finding-cmp missed"><span class="cmp-kicker">MISSED BY 64K RAG</span><span class="cmp-body">This live-confirmed bug had no matching baseline finding.</span></div><div class="finding-foot">Static classification: 3/3 citations verified; live pytest exited 0 in 244 ms</div></article><article class="finding status-possible sev-medium" id="finding-3" data-status="POSSIBLE_INCONSISTENCY" data-category="doc_code_drift" data-cross="1" data-repos="fastapi starlette" data-search="fastapi testing docs recommend httpx while starlette testclient requires httpx2 fastapi&#x27;s testing tutorial tells users to install httpx for testclient. starlette&#x27;s testclient now imports httpx2 first and explicitly deprecates httpx, so following the fastapi page produces a deprecation path or a missing-httpx2 error in a minimal environment. fastapi, starlette"><div class="finding-head"><span class="finding-id">F4</span><h3>FastAPI testing docs recommend httpx while Starlette TestClient requires httpx2</h3><div class="finding-badges"><span class="badge possible">POSSIBLE INCONSISTENCY</span><span class="badge sev-medium">MEDIUM</span><span class="badge category">doc / code drift</span></div></div><div class="finding-meta"><span>fastapi, starlette</span><span>cross-repo</span><span>2 files spanned</span><span>1,082,780 token span</span><span>2/2 citations verified</span></div><p class="prose">FastAPI&#x27;s testing tutorial tells users to install httpx for TestClient. Starlette&#x27;s TestClient now imports httpx2 first and explicitly deprecates httpx, so following the FastAPI page produces a deprecation path or a missing-httpx2 error in a minimal environment.</p><div class="citations"><div class="citation"><div class="citation-head"><code class="cite-path">fastapi/docs/en/docs/tutorial/testing.md:L13-L19</code><div class="badges"><span class="badge verified" title="Quote matched the real line exactly">VERIFIED EXACT</span><span class="badge muted">NO SYMBOL</span></div></div><pre class="code excerpt">L0011: /// note
+L0012: 
+L0013: To use `TestClient`, first install [`httpx`](https://www.python-httpx.org).
+L0014: 
+L0015: Add it to your project:
+L0016: 
+L0017: ```console
+L0018: $ uv add httpx
+L0019: ```
+L0020: 
+L0021: ///</pre></div><div class="citation"><div class="citation-head"><code class="cite-path">starlette/starlette/testclient.py:L40-L45</code><div class="badges"><span class="badge verified" title="Quote matched the real line exactly">VERIFIED EXACT</span><span class="badge ast" title="Symbol found in the file AST">AST import: httpx</span></div></div><span class="line-note">quoted at L39-L44 (within ±10)</span><pre class="code excerpt">L0037:                 &quot;    $ pip install httpx2\n&quot;
+L0038:             ) from None
+L0039:         else:
+L0040:             warnings.warn(
+L0041:                 &quot;Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.&quot;,
+L0042:                 StarletteDeprecationWarning,
+L0043:                 stacklevel=2,
+L0044:             )
+L0045: 
+L0046: _PortalFactoryType = Callable[[], AbstractContextManager[anyio.from_thread.BlockingPortal]]</pre></div></div><div class="repro"><div class="repro-head"><span class="badge muted" title="No repro_code was supplied or execution was disabled">NO RUNTIME REPRO</span><span class="repro-stat">exit -1</span><span class="repro-stat">0 ms</span><span class="repro-stat">NO_REPRO</span></div><p class="empty-note">No subprocess output captured.</p><p class="expected"><strong>Expected outcome:</strong> No runtime repro is provided because this is documentation-only; the drift is visible by comparing the FastAPI install instruction with Starlette&#x27;s import/deprecation logic.</p></div><div class="fix"><h4>Suggested fix</h4><p class="prose">Update the FastAPI testing docs to install httpx2 (or explain the httpx fallback and its deprecation).</p></div><div class="finding-cmp muted-panel"><span class="cmp-kicker">64K RAG</span><span class="cmp-body">No matching baseline finding.</span></div><div class="finding-foot">Static classification: 2/2 citations verified; live reproduction status=NO_REPRO</div></article><article class="finding status-possible sev-medium" id="finding-4" data-status="POSSIBLE_INCONSISTENCY" data-category="doc_code_drift" data-cross="1" data-repos="fastapi pydantic" data-search="fastapi docs still claim pydantic 1.x compatibility fastapi&#x27;s deployment/version docs say any pydantic above 1.0.0 is compatible and can be pinned. the package metadata requires pydantic &gt;=2.9.0, and the current pydantic release is 2.14.4; fastapi also removed pydantic.v1 support. a user following the doc with pydantic 1.x will not get a working install. fastapi, pydantic"><div class="finding-head"><span class="finding-id">F5</span><h3>FastAPI docs still claim Pydantic 1.x compatibility</h3><div class="finding-badges"><span class="badge possible">POSSIBLE INCONSISTENCY</span><span class="badge sev-medium">MEDIUM</span><span class="badge category">doc / code drift</span></div></div><div class="finding-meta"><span>fastapi, pydantic</span><span>cross-repo</span><span>3 files spanned</span><span>1,062,357 token span</span><span>3/3 citations verified</span></div><p class="prose">FastAPI&#x27;s deployment/version docs say any Pydantic above 1.0.0 is compatible and can be pinned. The package metadata requires Pydantic &gt;=2.9.0, and the current Pydantic release is 2.14.4; FastAPI also removed pydantic.v1 support. A user following the doc with Pydantic 1.x will not get a working install.</p><div class="citations"><div class="citation"><div class="citation-head"><code class="cite-path">fastapi/docs/en/docs/deployment/versions.md:L85-L87</code><div class="badges"><span class="badge verified" title="Quote matched the real line exactly">VERIFIED EXACT</span><span class="badge muted">NO SYMBOL</span></div></div><pre class="code excerpt">L0083: ## About Pydantic { #about-pydantic }
+L0084: 
+L0085: Pydantic includes the tests for **FastAPI** with its own tests, so new versions of Pydantic (above `1.0.0`) are always compatible with FastAPI.
+L0086: 
+L0087: You can pin Pydantic to any version above `1.0.0` that works for you.
+L0088: 
+L0089: For example:</pre></div><div class="citation"><div class="citation-head"><code class="cite-path">fastapi/pyproject.toml:L47-L47</code><div class="badges"><span class="badge verified" title="Quote matched the real line exactly">VERIFIED EXACT</span><span class="badge muted">NO SYMBOL</span></div></div><pre class="code excerpt">L0045:     &quot;starlette&gt;=1.6.0&quot;,
+L0046:     &quot;anyio&gt;=4.1.0&quot;,
+L0047:     &quot;pydantic&gt;=2.9.0&quot;,
+L0048:     &quot;typing-extensions&gt;=4.8.0&quot;,
+L0049:     &quot;typing-inspection&gt;=0.4.2&quot;,</pre></div><div class="citation"><div class="citation-head"><code class="cite-path">pydantic/pydantic/version.py:L11-L11</code><div class="badges"><span class="badge verified" title="Quote matched the real line exactly">VERIFIED EXACT</span><span class="badge ast" title="Symbol found in the file AST">AST variable: VERSION</span></div></div><pre class="code excerpt">L0009: __all__ = &#x27;VERSION&#x27;, &#x27;version_info&#x27;
+L0010: 
+L0011: VERSION = &#x27;2.14.4&#x27;
+L0012: &quot;&quot;&quot;The version of Pydantic.
+L0013: </pre></div></div><div class="repro"><div class="repro-head"><span class="badge muted" title="No repro_code was supplied or execution was disabled">NO RUNTIME REPRO</span><span class="repro-stat">exit -1</span><span class="repro-stat">0 ms</span><span class="repro-stat">NO_REPRO</span></div><p class="empty-note">No subprocess output captured.</p><p class="expected"><strong>Expected outcome:</strong> No runtime repro is provided because this is documentation-only; the metadata and current version directly contradict the compatibility claim.</p></div><div class="fix"><h4>Suggested fix</h4><p class="prose">Rewrite the Pydantic section to state the supported Pydantic v2 range, matching pyproject.toml, and remove the 1.x pinning advice.</p></div><div class="finding-cmp muted-panel"><span class="cmp-kicker">64K RAG</span><span class="cmp-body">No matching baseline finding.</span></div><div class="finding-foot">Static classification: 3/3 citations verified; live reproduction status=NO_REPRO</div></article><article class="finding status-confirmed sev-medium" id="finding-5" data-status="CONFIRMED_BUG" data-category="cross_layer_asymmetry" data-cross="1" data-repos="fastapi starlette" data-search="fastapi frontend static files omit allow on 405 while starlette staticfiles includes it starlette&#x27;s staticfiles raises 405 with an allow header for non-get/head requests to existing resources. fastapi&#x27;s _frontendstaticfiles subclass reimplements get_response and raises 405 without that header, so the parallel frontend-serving path loses the method advertisement. fastapi, starlette"><div class="finding-head"><span class="finding-id">F6</span><h3>FastAPI frontend static files omit Allow on 405 while Starlette StaticFiles includes it</h3><div class="finding-badges"><span class="badge confirmed">CONFIRMED BUG</span><span class="badge sev-medium">MEDIUM</span><span class="badge category">cross-layer asymmetry</span></div></div><div class="finding-meta"><span>fastapi, starlette</span><span>cross-repo</span><span>2 files spanned</span><span>256,852 token span</span><span>2/2 citations verified</span></div><p class="prose">Starlette&#x27;s StaticFiles raises 405 with an Allow header for non-GET/HEAD requests to existing resources. FastAPI&#x27;s _FrontendStaticFiles subclass reimplements get_response and raises 405 without that header, so the parallel frontend-serving path loses the method advertisement.</p><div class="citations"><div class="citation"><div class="citation-head"><code class="cite-path">starlette/starlette/staticfiles.py:L119-L120</code><div class="badges"><span class="badge verified" title="Quote matched the real line exactly">VERIFIED EXACT</span><span class="badge ast" title="Symbol found in the file AST">AST method: StaticFiles.get_response</span></div></div><pre class="code excerpt">L0117:         Returns an HTTP response, given the incoming path, method and request headers.
+L0118:         &quot;&quot;&quot;
+L0119:         if scope[&quot;method&quot;] not in (&quot;GET&quot;, &quot;HEAD&quot;):
+L0120:             raise HTTPException(status_code=405, headers={&quot;Allow&quot;: &quot;GET, HEAD&quot;})
+L0121: 
+L0122:         try:</pre></div><div class="citation"><div class="citation-head"><code class="cite-path">fastapi/fastapi/routing.py:L2102-L2106</code><div class="badges"><span class="badge verified" title="Quote matched the real line exactly">VERIFIED EXACT</span><span class="badge ast" title="Symbol found in the file AST">AST method: _FrontendStaticFiles.get_response</span></div></div><pre class="code excerpt">L2100:         return await self.get_response(self.get_path(scope), scope)
+L2101: 
+L2102:     async def get_response(self, path: str, scope: Scope) -&gt; Response:
+L2103:         if scope[&quot;method&quot;] not in (&quot;GET&quot;, &quot;HEAD&quot;):
+L2104:             if await self._lookup_static_resource(path) is not None:
+L2105:                 raise HTTPException(status_code=405)
+L2106:             raise HTTPException(status_code=404)
+L2107: 
+L2108:         static_resource = await self._lookup_static_resource(path)</pre></div></div><div class="repro"><div class="repro-head"><span class="badge verified" title="pytest exited 0; the anomaly was reproduced">LIVE PYTEST CONFIRMED</span><span class="repro-stat">exit 0</span><span class="repro-stat">245 ms</span><span class="repro-stat">CONFIRMED_EXECUTABLE</span></div><details class="repro-details" open><summary>runnable pytest reproduction</summary><div class="copy-wrap"><button class="copy-btn" data-copy="repro-F6">copy</button><pre class="code" id="repro-F6">import asyncio
+import tempfile
+from pathlib import Path
+
+from fastapi.routing import _FrontendStaticFiles
+from starlette.exceptions import HTTPException
+
+
+def test_repro():
+    with tempfile.TemporaryDirectory() as directory:
+        Path(directory, &#x27;asset.js&#x27;).write_text(&#x27;x&#x27;)
+        files = _FrontendStaticFiles(directory=directory, fallback=None, check_dir=True)
+
+        async def request():
+            try:
+                await files.get_response(
+                    &#x27;asset.js&#x27;,
+                    {&#x27;type&#x27;: &#x27;http&#x27;, &#x27;method&#x27;: &#x27;POST&#x27;, &#x27;path&#x27;: &#x27;/asset.js&#x27;, &#x27;headers&#x27;: []},
+                )
+            except HTTPException as exc:
+                return exc
+            raise AssertionError(&#x27;expected HTTPException&#x27;)
+
+        exc = asyncio.run(request())
+        assert exc.status_code == 405
+        assert exc.headers is None
+</pre></div></details><details class="repro-details"><summary>captured pytest stdout</summary><pre class="code output">.                                                                        [100%]
+1 passed in 0.09s
+</pre></details><details class="repro-details"><summary>captured stderr</summary><pre class="code output">./.venv/lib/python3.13/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option &quot;asyncio_default_fixture_loop_scope&quot; is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to &quot;function&quot; scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: &quot;function&quot;, &quot;class&quot;, &quot;module&quot;, &quot;package&quot;, &quot;session&quot;. Set it to &quot;fixture-scope&quot; to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+</pre></details><p class="expected"><strong>Expected outcome:</strong> pytest exits 0 because FastAPI&#x27;s frontend static handler returns 405 with headers=None.</p></div><div class="fix"><h4>Suggested fix</h4><p class="prose">Mirror Starlette&#x27;s 405 behaviour by passing headers={&#x27;Allow&#x27;: &#x27;GET, HEAD&#x27;} in _FrontendStaticFiles.get_response.</p></div><div class="finding-cmp missed"><span class="cmp-kicker">MISSED BY 64K RAG</span><span class="cmp-body">This live-confirmed bug had no matching baseline finding.</span></div><div class="finding-foot">Static classification: 2/2 citations verified; live pytest exited 0 in 245 ms</div></article><article class="finding status-confirmed sev-medium" id="finding-6" data-status="CONFIRMED_BUG" data-category="doc_code_drift" data-cross="0" data-repos="fastapi" data-search="behind-a-proxy docs deprecate root_path but their example still uses it the fastapi behind-a-proxy page warns that root_path in fastapi() is deprecated and should be configured on the server. the linked example still constructs fastapi(root_path=&#x27;/api/v1&#x27;), which triggers the deprecation warning implemented in applications.py. fastapi"><div class="finding-head"><span class="finding-id">F7</span><h3>Behind-a-proxy docs deprecate root_path but their example still uses it</h3><div class="finding-badges"><span class="badge confirmed">CONFIRMED BUG</span><span class="badge sev-medium">MEDIUM</span><span class="badge category">doc / code drift</span></div></div><div class="finding-meta"><span>fastapi</span><span>single-repo</span><span>3 files spanned</span><span>1,503,638 token span</span><span>3/3 citations verified</span></div><p class="prose">The FastAPI behind-a-proxy page warns that root_path in FastAPI() is deprecated and should be configured on the server. The linked example still constructs FastAPI(root_path=&#x27;/api/v1&#x27;), which triggers the deprecation warning implemented in applications.py.</p><div class="citations"><div class="citation"><div class="citation-head"><code class="cite-path">fastapi/docs/en/docs/advanced/behind-a-proxy.md:L211-L215</code><div class="badges"><span class="badge verified" title="Quote matched the real line exactly">VERIFIED EXACT</span><span class="badge muted">NO SYMBOL</span></div></div><pre class="code excerpt">L0209: ```
+L0210: 
+L0211: /// warning | Deprecated `root_path` parameter
+L0212: 
+L0213: In FastAPI 0.145.0 and earlier, `root_path` could also be configured in `FastAPI()`. This parameter is now deprecated because its behavior was not consistent with the server configuration. Use `fastapi run --root-path /api/v1` instead.
+L0214: 
+L0215: ///
+L0216: 
+L0217: ## About proxies with a stripped path prefix { #about-proxies-with-a-stripped-path-prefix }</pre></div><div class="citation"><div class="citation-head"><code class="cite-path">fastapi/docs_src/behind_a_proxy/tutorial002.py:L3-L8</code><div class="badges"><span class="badge verified" title="Quote matched the real line exactly">VERIFIED EXACT</span><span class="badge ast" title="Symbol found in the file AST">AST variable: app</span></div></div><pre class="code excerpt">L0001: from fastapi import FastAPI, Request
+L0002: 
+L0003: app = FastAPI(root_path=&quot;/api/v1&quot;)
+L0004: 
+L0005: 
+L0006: @app.get(&quot;/app&quot;)
+L0007: def read_main(request: Request):
+L0008:     return {&quot;message&quot;: &quot;Hello World&quot;, &quot;root_path&quot;: request.scope.get(&quot;root_path&quot;)}</pre></div><div class="citation"><div class="citation-head"><code class="cite-path">fastapi/fastapi/applications.py:L959-L966</code><div class="badges"><span class="badge verified" title="Quote matched the real line exactly">VERIFIED EXACT</span><span class="badge ast" title="Symbol found in the file AST">AST method: FastAPI.__init__</span></div></div><pre class="code excerpt">L0957:             ),
+L0958:         ] = webhooks or routing.APIRouter()
+L0959:         if root_path:
+L0960:             warnings.warn(
+L0961:                 &quot;The `root_path` parameter is deprecated. Configure the &quot;
+L0962:                 &quot;server&#x27;s root path instead, for example with &quot;
+L0963:                 &quot;`fastapi run --root-path /api/v1`.&quot;,
+L0964:                 category=FastAPIDeprecationWarning,
+L0965:                 stacklevel=2,
+L0966:             )
+L0967:         self.root_path = root_path
+L0968:         self.state: Annotated[</pre></div></div><div class="repro"><div class="repro-head"><span class="badge verified" title="pytest exited 0; the anomaly was reproduced">LIVE PYTEST CONFIRMED</span><span class="repro-stat">exit 0</span><span class="repro-stat">258 ms</span><span class="repro-stat">CONFIRMED_EXECUTABLE</span></div><details class="repro-details" open><summary>runnable pytest reproduction</summary><div class="copy-wrap"><button class="copy-btn" data-copy="repro-F7">copy</button><pre class="code" id="repro-F7">import warnings
+
+from fastapi import FastAPI
+from fastapi.exceptions import FastAPIDeprecationWarning
+
+
+def test_repro():
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter(&#x27;always&#x27;)
+        FastAPI(root_path=&#x27;/api/v1&#x27;)
+    assert any(issubclass(w.category, FastAPIDeprecationWarning) for w in caught)
+</pre></div></details><details class="repro-details"><summary>captured pytest stdout</summary><pre class="code output">.                                                                        [100%]
+1 passed in 0.09s
+</pre></details><details class="repro-details"><summary>captured stderr</summary><pre class="code output">./.venv/lib/python3.13/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option &quot;asyncio_default_fixture_loop_scope&quot; is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to &quot;function&quot; scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: &quot;function&quot;, &quot;class&quot;, &quot;module&quot;, &quot;package&quot;, &quot;session&quot;. Set it to &quot;fixture-scope&quot; to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+</pre></details><p class="expected"><strong>Expected outcome:</strong> pytest exits 0 because the documented FastAPI(root_path=...) example emits FastAPIDeprecationWarning.</p></div><div class="fix"><h4>Suggested fix</h4><p class="prose">Update the example to run the app with fastapi run --root-path /api/v1 and read root_path from request.scope instead of passing it to FastAPI().</p></div><div class="finding-cmp missed"><span class="cmp-kicker">MISSED BY 64K RAG</span><span class="cmp-body">This live-confirmed bug had no matching baseline finding.</span></div><div class="finding-foot">Static classification: 3/3 citations verified; live pytest exited 0 in 258 ms</div></article>
+    <div class="empty-state" id="empty-state">No findings match these filters.</div>
+  </section>
+
+  <footer>
+    <div class="foot-grid">
+      <span>seam-xray v0.1.0</span>
+      <span>generated 2026-12-09T23:13:32.243080+00:00</span>
+      <span>backend opencode · opencode/subq-savant-1.4-free#low</span>
+      <span>prompt sha256 <code>5791a712a6c1510e</code></span>
+      <span>corpus sha256 <code>abbb437b7a5d0677</code></span>
+    </div>
+    <p>All metrics are computed mechanically from filesystem checks, Python AST lookups and pytest
+    subprocess exit codes. Nothing on this page is fetched from the network: CSS, JavaScript, SVG and
+    data are inline. A finding is called a confirmed bug only when at least two citations verify
+    <em>and</em> its live pytest reproduction exits 0; everything else with verified citations is a
+    possible inconsistency.</p>
+  </footer>
+</main>
+<script>
+(function () {
+  "use strict";
+  var state = { status: "all", category: "all", repo: "all", cross: false, query: "" };
+  var cards = Array.prototype.slice.call(document.querySelectorAll(".finding"));
+  var visibleCount = document.getElementById("visible-count");
+  var emptyState = document.getElementById("empty-state");
+
+  function apply() {
+    var shown = 0;
+    cards.forEach(function (card) {
+      var ok = true;
+      if (state.status !== "all" && card.dataset.status !== state.status) ok = false;
+      if (state.category !== "all" && card.dataset.category !== state.category) ok = false;
+      if (state.repo !== "all") {
+        var repos = (card.dataset.repos || "").split(/\s+/);
+        if (repos.indexOf(state.repo) === -1) ok = false;
+      }
+      if (state.cross && card.dataset.cross !== "1") ok = false;
+      if (state.query && (card.dataset.search || "").indexOf(state.query) === -1) ok = false;
+      card.style.display = ok ? "" : "none";
+      if (ok) shown += 1;
+    });
+    if (visibleCount) {
+      visibleCount.textContent = "Showing " + shown + " of " + cards.length + " findings";
+    }
+    if (emptyState) emptyState.classList.toggle("visible", cards.length > 0 && shown === 0);
+  }
+
+  function statusCounts() {
+    var counts = { all: cards.length, confirmed: 0, possible: 0, unverified: 0 };
+    cards.forEach(function (card) {
+      if (card.dataset.status === "CONFIRMED_BUG") counts.confirmed += 1;
+      else if (card.dataset.status === "POSSIBLE_INCONSISTENCY") counts.possible += 1;
+      else counts.unverified += 1;
+    });
+    Object.keys(counts).forEach(function (key) {
+      var node = document.querySelector('[data-count="' + key + '"]');
+      if (node) node.textContent = counts[key];
+    });
+  }
+
+  document.querySelectorAll("[data-status-filter]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      state.status = button.dataset.statusFilter;
+      document.querySelectorAll("[data-status-filter]").forEach(function (other) {
+        var active = other === button;
+        other.classList.toggle("active", active);
+        other.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+      apply();
+    });
+  });
+
+  var category = document.getElementById("category-filter");
+  if (category) category.addEventListener("change", function () { state.category = category.value; apply(); });
+  var repo = document.getElementById("repo-filter");
+  if (repo) repo.addEventListener("change", function () { state.repo = repo.value; apply(); });
+  var cross = document.getElementById("cross-filter");
+  if (cross) cross.addEventListener("change", function () { state.cross = cross.checked; apply(); });
+  var search = document.getElementById("search-filter");
+  if (search) search.addEventListener("input", function () { state.query = search.value.trim().toLowerCase(); apply(); });
+  var reset = document.getElementById("reset-filters");
+  if (reset) reset.addEventListener("click", function () {
+    state = { status: "all", category: "all", repo: "all", cross: false, query: "" };
+    if (category) category.value = "all";
+    if (repo) repo.value = "all";
+    if (cross) cross.checked = false;
+    if (search) search.value = "";
+    document.querySelectorAll("[data-status-filter]").forEach(function (button) {
+      var active = button.dataset.statusFilter === "all";
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+    apply();
+  });
+
+  function filterRepo(name) {
+    if (!repo) return;
+    var exists = Array.prototype.some.call(repo.options, function (option) { return option.value === name; });
+    if (!exists) return;
+    repo.value = name;
+    state.repo = name;
+    apply();
+    var target = document.getElementById("filters");
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  document.querySelectorAll(".repo-node").forEach(function (node) {
+    node.addEventListener("click", function () { filterRepo(node.dataset.repo); });
+    node.addEventListener("keydown", function (event) {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        filterRepo(node.dataset.repo);
+      }
+    });
+  });
+
+  document.querySelectorAll(".seam-link").forEach(function (link) {
+    link.addEventListener("click", function (event) {
+      var targetId = link.getAttribute("href");
+      var target = targetId ? document.querySelector(targetId) : null;
+      if (!target) return;
+      event.preventDefault();
+      target.style.display = "";
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (history && history.replaceState) history.replaceState(null, "", targetId);
+    });
+  });
+
+  document.querySelectorAll(".copy-btn").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var id = button.dataset.copy;
+      var node = id ? document.getElementById(id) : null;
+      if (!node) return;
+      var text = node.textContent || "";
+      var done = function () {
+        var old = button.textContent;
+        button.textContent = "copied";
+        setTimeout(function () { button.textContent = old; }, 1200);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () {});
+      }
+    });
+  });
+
+  statusCounts();
+  apply();
+})();
+</script>
+</body>
+</html>

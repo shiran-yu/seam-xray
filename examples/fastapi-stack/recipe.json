@@ -1,0 +1,37 @@
+{
+  "repos": [
+    {
+      "name": "fastapi",
+      "url": "https://github.com/fastapi/fastapi",
+      "tag": "0.166.0",
+      "git_sha": "23f37aecf66e",
+      "license": "MIT"
+    },
+    {
+      "name": "starlette",
+      "url": "https://github.com/encode/starlette",
+      "tag": "1.10.0",
+      "git_sha": "8aa828ceaff7",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "name": "pydantic",
+      "url": "https://github.com/pydantic/pydantic",
+      "tag": "v2.14.4",
+      "git_sha": "1642a8161717",
+      "license": "MIT"
+    }
+  ],
+  "installed_versions": {
+    "fastapi": "0.166.0",
+    "starlette": "1.10.0",
+    "pydantic": "2.14.4"
+  },
+  "packed_files": 835,
+  "corpus_o200k_tokens": 1649935,
+  "prompt_o200k_tokens": 1651780,
+  "prompt_sha256": "5791a712a6c1510e4f7a30caea53e60c75d33fda8b581a0eaff9f0818dd3a99d",
+  "pack_cmd": "seam-xray pack --repo fastapi=data/stack_repos/fastapi --repo starlette=data/stack_repos/starlette --repo pydantic=data/stack_repos/pydantic --docs-subpath fastapi=docs/en --target-tokens 1650000 --out runs/fastapi-stack",
+  "replay_audit_cmd": "seam-xray audit --run runs/fastapi-stack --out runs/fastapi-stack/audit --backend replay --replay examples/fastapi-stack/savant_response.json",
+  "verify_cmd": "seam-xray verify --findings runs/fastapi-stack/audit/findings.json --manifest runs/fastapi-stack/manifest.json --out runs/fastapi-stack/verification.json --run-repro"
+}
