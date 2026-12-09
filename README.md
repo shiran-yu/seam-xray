@@ -3,7 +3,7 @@
 **Whole-stack multi-repository boundary auditor with offline `bubblewrap` live `pytest` verification.**
 Pack an entire multi-repository software stack (`FastAPI + Starlette + Pydantic`, line-numbered source + English docs) into **one SubQ Savant 1.4 request**, surface cross-library contract mismatches, cross-layer asymmetries, and doc-vs-code drift, mechanically verify every cited `repo/path:line` and Python AST symbol against the real repositories, and execute every candidate reproduction inside an **offline read-only `bubblewrap` (`bwrap`) sandbox** to separate live-confirmed bugs from static-only inconsistencies.
 
-> **Interactive offline demo:** Open [`docs/index.html`](docs/index.html) directly in any browser — no server, no CDN, no API key required.
+> **Live interactive dashboard:** [https://shiran-yu.github.io/seam-xray/](https://shiran-yu.github.io/seam-xray/) · Offline copy: [`docs/index.html`](docs/index.html) (zero server, zero CDN, zero API key).
 
 ```text
 pack (3 repos, 835 files, 1.65M tok) → audit (1 Savant request) → verify (AST + offline bwrap pytest) → render (SVG boundary map)
